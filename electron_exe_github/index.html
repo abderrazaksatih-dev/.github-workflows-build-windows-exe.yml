@@ -1,0 +1,1841 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#065f46" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>منصة تتبع الدعم الممتد — مدرسة لأكدال الرائدة</title>
+  <link rel="manifest" href="data:application/manifest+json;charset=utf-8,%7B%22name%22%3A%22%D9%85%D9%86%D8%B5%D8%A9%20%D8%A7%D9%84%D8%AF%D8%B9%D9%85%20%D8%A7%D9%84%D9%85%D9%85%D8%AA%D8%AF%20-%20%D9%85%D8%AF%D8%B1%D8%B3%D8%A9%20%D9%84%D8%A3%D9%83%D8%AF%D8%A7%D9%84%20%D8%A7%D9%84%D8%B1%D8%A7%D8%A6%D8%AF%D8%A9%22%2C%22short_name%22%3A%22%D8%AF%D8%B9%D9%85%20%D9%84%D8%A3%D9%83%D8%AF%D8%A7%D9%84%22%2C%22start_url%22%3A%22.%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%23f8fafc%22%2C%22theme_color%22%3A%22%23065f46%22%2C%22dir%22%3A%22rtl%22%2C%22lang%22%3A%22ar%22%7D" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap');
+    :root { --font-main: 'Cairo', 'Segoe UI', Tahoma, sans-serif; }
+    * { font-family: var(--font-main); box-sizing: border-box; }
+    body { background: #f1f5f9; color: #0f172a; margin: 0; overflow-x: hidden; }
+    .glass-card { background: rgba(255,255,255,0.96); backdrop-filter: blur(8px); border: 1px solid #e2e8f0; }
+    .nav-active { background: #065f46 !important; color: #ffffff !important; box-shadow: 0 4px 12px rgba(6,95,70,0.22); }
+    .mobile-nav-active { color: #065f46 !important; font-weight: 800; }
+    .badge-urgent { background: #fee2e2; color: #b91c1c; border: 1px solid #fecaca; }
+    .badge-fix { background: #fef3c7; color: #b45309; border: 1px solid #fde68a; }
+    .badge-master { background: #dcfce7; color: #15803d; border: 1px solid #bbf7d0; }
+    .toast-enter { animation: slideIn 0.25s ease-out forwards; }
+    @keyframes slideIn { from { transform: translateY(20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+    /* Print styling for official Ministry PDF Reports */
+    @media print {
+      body { background: #fff !important; color: #000 !important; }
+      .no-print { display: none !important; }
+      .print-only { display: block !important; }
+      .print-break { page-break-inside: avoid; }
+      table { width: 100% !important; border-collapse: collapse !important; font-size: 11px !important; }
+      th, td { border: 1px solid #cbd5e1 !important; padding: 5px 6px !important; }
+      th { background: #ecfdf5 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    }
+    .print-only { display: none; }
+    /* Custom thin scrollbar */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #f1f5f9; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 99px; }
+    ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Toast Container -->
+  <div id="toast-box" class="fixed bottom-20 md:bottom-6 left-4 z-50 flex flex-col gap-2 max-w-sm no-print"></div>
+
+  <!-- Generic Modal Container -->
+  <div id="app-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4 no-print">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden border border-slate-200">
+      <div class="flex items-center justify-between px-5 py-4 bg-emerald-900 text-white">
+        <h3 id="modal-title" class="font-bold text-base sm:text-lg">عنوان</h3>
+        <button type="button" id="modal-close-btn" class="p-1.5 rounded-lg hover:bg-emerald-800 transition" aria-label="إغلاق">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div id="modal-body" class="p-5 overflow-y-auto space-y-4 text-sm"></div>
+      <div id="modal-footer" class="px-5 py-3 bg-slate-50 border-t border-slate-200 flex items-center justify-end gap-2"></div>
+    </div>
+  </div>
+
+  <!-- ==================== LOGIN SCREEN ==================== -->
+  <section id="login-screen" class="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-emerald-950 via-emerald-900 to-slate-900 no-print">
+    <div class="w-full max-w-lg bg-white rounded-3xl shadow-2xl overflow-hidden border border-emerald-700/20">
+      <!-- Official Ministry Top Banner -->
+      <div class="bg-gradient-to-l from-emerald-900 to-emerald-800 text-white p-6 text-center relative">
+        <div class="flex justify-center mb-3">
+          <svg viewBox="0 0 120 88" class="w-20 h-14 drop-shadow" aria-label="شعار وزارة التربية الوطنية والتعليم الأولي والتكوين المهني والتأهيل">
+            <rect x="4" y="4" width="112" height="80" rx="14" fill="#ffffff" fill-opacity="0.12" stroke="#fcd34d" stroke-width="2"/>
+            <path d="M60 14 L67 28 L82 28 L70 37 L74 52 L60 43 L46 52 L50 37 L38 28 L53 28 Z" fill="none" stroke="#34d399" stroke-width="3.2" stroke-linejoin="round"/>
+            <circle cx="60" cy="34" r="6" fill="#dc2626"/>
+            <path d="M24 66 Q60 56 96 66" fill="none" stroke="#fcd34d" stroke-width="2.5" stroke-linecap="round"/>
+            <text x="60" y="77" text-anchor="middle" fill="#ffffff" font-size="8.5" font-weight="bold">المملكة المغربية</text>
+          </svg>
+        </div>
+        <p class="text-xs font-bold text-amber-300 tracking-wide">المملكة المغربية</p>
+        <h1 class="text-sm sm:text-base font-extrabold leading-snug mt-1">وزارة التربية الوطنية والتعليم الأولي والتكوين المهني والتأهيل</h1>
+        <p class="text-xs text-emerald-100 mt-1">الأكاديمية الجهوية سوس - ماسة • المديرية الإقليمية إنزكان أيت ملول</p>
+        <div class="mt-3 inline-flex items-center gap-2 bg-white/15 px-3.5 py-1.5 rounded-full text-xs font-bold border border-white/20">
+          <span>مدرسة لأكدال الرائدة</span>
+          <span class="text-amber-300">|</span>
+          <span>الدعم الممتد (المستويين 5 و 6)</span>
+        </div>
+      </div>
+
+      <!-- Login Form -->
+      <div class="p-6 sm:p-8">
+        <div class="text-center mb-5">
+          <h2 class="text-xl font-extrabold text-slate-800">تسجيل الدخول إلى المنصة</h2>
+          <p class="text-xs text-slate-500 mt-1">تحت إشراف الإطار المتدرب: <strong class="text-emerald-800">عبد الرزاق سطيح</strong> — الموسم الدراسي 2026/2027</p>
+        </div>
+
+        <form id="login-form" class="space-y-4">
+          <div>
+            <label for="login-user" class="block text-xs font-bold text-slate-700 mb-1.5">اسم المستخدم</label>
+            <input id="login-user" type="text" required autocomplete="username" placeholder="مثال: abderrazak أو prof1"
+              class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:border-emerald-600 focus:ring-2 focus:ring-emerald-200 outline-none text-sm" />
+          </div>
+          <div>
+            <label for="login-pass" class="block text-xs font-bold text-slate-700 mb-1.5">كلمة المرور</label>
+            <input id="login-pass" type="password" required autocomplete="current-password" placeholder="أدخل كلمة المرور"
+              class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:border-emerald-600 focus:ring-2 focus:ring-emerald-200 outline-none text-sm" />
+          </div>
+          <p id="login-error" class="text-xs font-bold text-red-600 hidden"></p>
+          <button type="submit" class="w-full py-3 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-sm shadow-lg shadow-emerald-700/25 transition flex items-center justify-center gap-2">
+            <i data-lucide="log-in" class="w-4 h-4"></i>
+            <span>دخول إلى النظام</span>
+          </button>
+        </form>
+
+        <!-- Quick Demo Access Accounts -->
+        <div class="mt-6 pt-5 border-t border-slate-200">
+          <p class="text-xs font-bold text-slate-500 mb-2.5 text-center">حسابات الدخول السريع للتجربة الفورية:</p>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <button type="button" data-quick-u="abderrazak" data-quick-p="agdal2026"
+              class="quick-login-btn text-right p-2.5 rounded-xl border border-emerald-200 bg-emerald-50/70 hover:bg-emerald-100 transition">
+              <div class="text-xs font-extrabold text-emerald-900">المشرف على الدعم (كامل الصلاحيات)</div>
+              <div class="text-[11px] text-emerald-700 mt-0.5">عبد الرزاق سطيح • <code class="font-mono">abderrazak</code></div>
+            </button>
+            <button type="button" data-quick-u="prof1" data-quick-p="1234"
+              class="quick-login-btn text-right p-2.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 transition">
+              <div class="text-xs font-extrabold text-slate-800">أستاذ الدعم — الفوج 1 (دعم مستعجل 5)</div>
+              <div class="text-[11px] text-slate-600 mt-0.5">مجموعته فقط • <code class="font-mono">prof1 / 1234</code></div>
+            </button>
+            <button type="button" data-quick-u="prof2" data-quick-p="1234"
+              class="quick-login-btn text-right p-2.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 transition">
+              <div class="text-xs font-extrabold text-slate-800">أستاذة الدعم — الفوج 2 (التثبيت 5)</div>
+              <div class="text-[11px] text-slate-600 mt-0.5">مجموعتها فقط • <code class="font-mono">prof2 / 1234</code></div>
+            </button>
+            <button type="button" data-quick-u="prof3" data-quick-p="1234"
+              class="quick-login-btn text-right p-2.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 transition">
+              <div class="text-xs font-extrabold text-slate-800">أستاذ الدعم — الفوج 3 (المستوى 6 أ)</div>
+              <div class="text-[11px] text-slate-600 mt-0.5">مجموعته فقط • <code class="font-mono">prof3 / 1234</code></div>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== MAIN APP SHELL ==================== -->
+  <div id="app-shell" class="hidden min-h-screen flex flex-col">
+
+    <!-- Official Institutional Top Header -->
+    <header class="bg-emerald-950 text-white shadow-md sticky top-0 z-30 no-print">
+      <div class="max-w-7xl mx-auto px-3 sm:px-6 py-2.5 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-white/10 border border-amber-300/40 flex items-center justify-center shrink-0">
+            <svg viewBox="0 0 60 60" class="w-7 h-7" aria-hidden="true">
+              <path d="M30 8 L36 22 L51 22 L39 31 L43 46 L30 37 L17 46 L21 31 L9 22 L24 22 Z" fill="none" stroke="#34d399" stroke-width="3.2" stroke-linejoin="round"/>
+              <circle cx="30" cy="29" r="5" fill="#ef4444"/>
+            </svg>
+          </div>
+          <div class="min-w-0">
+            <div class="text-[11px] sm:text-xs font-extrabold text-amber-300 truncate">وزارة التربية الوطنية والتعليم الأولي والتكوين المهني والتأهيل</div>
+            <div class="text-xs sm:text-sm font-bold text-white truncate">مدرسة لأكدال الرائدة — تتبع الدعم الممتد (5 و 6)</div>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2 shrink-0">
+          <!-- Sync Status Pill -->
+          <button type="button" id="sync-status-btn" class="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-900 border border-emerald-700 hover:bg-emerald-800 transition">
+            <span id="sync-dot" class="w-2 h-2 rounded-full bg-emerald-400"></span>
+            <span id="sync-label">متزامن آنياً</span>
+          </button>
+
+          <!-- User Badge -->
+          <div class="text-left hidden md:block">
+            <div id="hdr-user-name" class="text-xs font-bold text-white leading-tight"></div>
+            <div id="hdr-user-role" class="text-[10px] text-emerald-300"></div>
+          </div>
+
+          <button type="button" id="logout-btn" class="px-2.5 py-1.5 rounded-xl bg-red-600/90 hover:bg-red-700 text-white text-xs font-bold flex items-center gap-1.5 transition" title="تسجيل الخروج">
+            <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
+            <span class="hidden sm:inline">خروج</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Desktop Horizontal Nav -->
+      <nav class="hidden md:block bg-white border-b border-slate-200 text-slate-700">
+        <div class="max-w-7xl mx-auto px-6 py-2 flex items-center gap-1.5 overflow-x-auto" id="desktop-nav">
+          <button type="button" data-tab="dashboard" class="nav-btn px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 hover:bg-slate-100 transition shrink-0">
+            <i data-lucide="layout-dashboard" class="w-4 h-4"></i><span>لوحة القيادة</span>
+          </button>
+          <button type="button" data-tab="attendance" class="nav-btn px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 hover:bg-slate-100 transition shrink-0">
+            <i data-lucide="calendar-check-2" class="w-4 h-4"></i><span>الغياب اليومي</span>
+          </button>
+          <button type="button" data-tab="progress" class="nav-btn px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 hover:bg-slate-100 transition shrink-0">
+            <i data-lucide="trending-up" class="w-4 h-4"></i><span>التحسن في المواد الـ3</span>
+          </button>
+          <button type="button" data-tab="students" class="nav-btn px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 hover:bg-slate-100 transition shrink-0">
+            <i data-lucide="users" class="w-4 h-4"></i><span>التلاميذ والأولياء</span>
+          </button>
+          <button type="button" data-tab="admin" id="nav-admin-desktop" class="nav-btn px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 hover:bg-slate-100 transition shrink-0">
+            <i data-lucide="settings-2" class="w-4 h-4"></i><span>المجموعات والترقية</span>
+          </button>
+          <button type="button" data-tab="reports" class="nav-btn px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 hover:bg-slate-100 transition shrink-0">
+            <i data-lucide="file-spreadsheet" class="w-4 h-4"></i><span>التقارير والنسخ</span>
+          </button>
+        </div>
+      </nav>
+    </header>
+
+    <!-- Main Content Views -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-5 pb-24 md:pb-8 no-print">
+
+      <!-- 1. DASHBOARD VIEW -->
+      <section id="view-dashboard" class="view-section space-y-5">
+        <!-- Welcome Strip -->
+        <div class="rounded-2xl bg-gradient-to-l from-emerald-900 via-emerald-800 to-teal-800 text-white p-5 shadow-lg flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <div class="text-xs font-bold text-amber-300">الموسم الدراسي 2026/2027 • الأكاديمية الجهوية سوس - ماسة • عمالة إنزكان أيت ملول</div>
+            <h2 id="dash-welcome" class="text-lg sm:text-xl font-extrabold mt-1">مرحباً بك في لوحة قيادة الدعم الممتد</h2>
+            <p class="text-xs text-emerald-100 mt-1">الإشراف التربوي: الإطار المتدرب <strong class="text-white">عبد الرزاق سطيح</strong> • مدرسة لأكدال الرائدة</p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" id="quick-go-att" class="px-3.5 py-2 rounded-xl bg-white text-emerald-900 font-bold text-xs hover:bg-emerald-50 transition flex items-center gap-1.5 shadow">
+              <i data-lucide="check-square" class="w-4 h-4"></i><span>مسك غياب اليوم</span>
+            </button>
+            <button type="button" id="quick-share-wa" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs transition flex items-center gap-1.5 border border-emerald-400/40">
+              <i data-lucide="share-2" class="w-4 h-4"></i><span>مشاركة الملخص عبر واتساب</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- KPI Cards -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4" id="dash-kpis"></div>
+
+        <!-- Early Warning Alerts -->
+        <div id="dash-alerts" class="glass-card rounded-2xl p-4 sm:p-5 shadow-xs"></div>
+
+        <!-- Charts Row -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div class="glass-card rounded-2xl p-4 sm:p-5 shadow-xs">
+            <h3 class="font-extrabold text-slate-800 text-sm mb-3 flex items-center gap-2">
+              <i data-lucide="bar-chart-3" class="w-4 h-4 text-emerald-700"></i>
+              <span>نسبة التحكم في المواد الثلاث (قبلي مقابل الحالي %)</span>
+            </h3>
+            <div class="relative h-64">
+              <canvas id="chart-mastery"></canvas>
+            </div>
+          </div>
+          <div class="glass-card rounded-2xl p-4 sm:p-5 shadow-xs">
+            <h3 class="font-extrabold text-slate-800 text-sm mb-3 flex items-center gap-2">
+              <i data-lucide="pie-chart" class="w-4 h-4 text-emerald-700"></i>
+              <span>توزيع المستفيدين حسب وضعية الدعم</span>
+            </h3>
+            <div class="relative h-64">
+              <canvas id="chart-status"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <!-- Groups Summary Cards -->
+        <div class="glass-card rounded-2xl p-4 sm:p-5 shadow-xs">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="font-extrabold text-slate-800 text-sm flex items-center gap-2">
+              <i data-lucide="layers" class="w-4 h-4 text-emerald-700"></i>
+              <span>وضعية مجموعات الدعم الممتد</span>
+            </h3>
+            <span id="dash-scope-badge" class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800"></span>
+          </div>
+          <div id="dash-groups-grid" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+        </div>
+      </section>
+
+      <!-- 2. DAILY ATTENDANCE VIEW -->
+      <section id="view-attendance" class="view-section hidden space-y-4">
+        <div class="glass-card rounded-2xl p-4 sm:p-5 shadow-xs">
+          <div class="flex flex-col md:flex-row md:items-end justify-between gap-3 mb-4">
+            <div>
+              <h2 class="text-lg font-extrabold text-slate-800 flex items-center gap-2">
+                <i data-lucide="calendar-check-2" class="w-5 h-5 text-emerald-700"></i>
+                <span>مسك وتتبع الغياب اليومي</span>
+              </h2>
+              <p class="text-xs text-slate-500 mt-0.5">انقر على الحالة لكل تلميذ؛ يتم الحفظ والمزامنة تلقائياً مع تنبيهات الغياب المتكرر وتواصل فوري مع ولي الأمر.</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <select id="att-group" class="px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold bg-white outline-none focus:border-emerald-600"></select>
+              <input id="att-date" type="date" class="px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold bg-white outline-none focus:border-emerald-600" />
+              <button type="button" id="att-all-present" class="px-3 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold transition">تحديد الكل حاضر</button>
+            </div>
+          </div>
+
+          <!-- Attendance Mini Stats -->
+          <div id="att-stats-bar" class="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-4"></div>
+
+          <!-- Search inside attendance -->
+          <div class="mb-3">
+            <input id="att-search" type="search" placeholder="بحث سريع باسم التلميذ أو رمز مسار..."
+              class="w-full sm:w-80 px-3.5 py-2 rounded-xl border border-slate-300 text-xs outline-none focus:border-emerald-600" />
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-xs text-right border-collapse">
+              <thead>
+                <tr class="bg-slate-100 text-slate-700 border-b border-slate-200">
+                  <th class="p-2.5 font-extrabold">#</th>
+                  <th class="p-2.5 font-extrabold">التلميذ / القسم</th>
+                  <th class="p-2.5 font-extrabold text-center">مجموع الغيابات</th>
+                  <th class="p-2.5 font-extrabold text-center">حالة اليوم</th>
+                  <th class="p-2.5 font-extrabold text-center">تواصل فوري مع الولي</th>
+                </tr>
+              </thead>
+              <tbody id="att-table-body" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. DAILY PROGRESS IN 3 SUBJECTS (TaRL) -->
+      <section id="view-progress" class="view-section hidden space-y-4">
+        <div class="glass-card rounded-2xl p-4 sm:p-5 shadow-xs">
+          <div class="flex flex-col md:flex-row md:items-end justify-between gap-3 mb-4">
+            <div>
+              <h2 class="text-lg font-extrabold text-slate-800 flex items-center gap-2">
+                <i data-lucide="trending-up" class="w-5 h-5 text-emerald-700"></i>
+                <span>التتبع اليومي لمستوى التحسن في المواد الثلاث (TaRL)</span>
+              </h2>
+              <p class="text-xs text-slate-500 mt-0.5">تحديث فوري لمستوى التلميذ في العربية والفرنسية والرياضيات مع احتساب التطور مقارنة بالرائز القبلي.</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <select id="prog-group" class="px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold bg-white outline-none focus:border-emerald-600"></select>
+              <select id="prog-status-filter" class="px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold bg-white outline-none focus:border-emerald-600">
+                <option value="all">جميع الوضعيات</option>
+                <option value="دعم مستعجل">دعم مستعجل فقط</option>
+                <option value="دعم التثبيت">دعم التثبيت فقط</option>
+                <option value="متحكم كلياً">متحكم كلياً فقط</option>
+              </select>
+              <input id="prog-search" type="search" placeholder="بحث بالاسم..." class="px-3 py-2 rounded-xl border border-slate-300 text-xs outline-none focus:border-emerald-600" />
+            </div>
+          </div>
+
+          <!-- Attached Math Support Sessions Reference Banner (S2 - S8) -->
+          <div class="mb-4 p-3.5 rounded-xl bg-amber-50 border border-amber-200">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div class="text-xs font-extrabold text-amber-900 flex items-center gap-1.5">
+                <i data-lucide="book-open-check" class="w-4 h-4 text-amber-700"></i>
+                <span>مرجع حصص الدعم المرفقة — الرياضيات (المستوى 5-6 • الفترة الأولى • المسار الأول)</span>
+              </div>
+              <select id="active-session-select" class="px-2.5 py-1 rounded-lg border border-amber-300 bg-white text-[11px] font-bold text-amber-950">
+                <option value="S2">الحصة 2: لبنة الجمع والطرح (العد، مكملات 10، المستقيم العددي)</option>
+                <option value="S3">الحصة 3: لبنة الجمع والطرح (العشرات والوحدات، عائلة العدد)</option>
+                <option value="S4">الحصة 4: لبنة الجمع والطرح (المئات، محاذاة المنازل، الاحتفاظ)</option>
+                <option value="S5">الحصة 5: لبنة الجمع والطرح (جدول الأعداد، حل وضعيات الجمع)</option>
+                <option value="S6">الحصة 6: لبنة الجمع والطرح (لوحة القيمة المكانية، الطرح دون احتفاظ)</option>
+                <option value="S7">الحصة 7: لبنة الجمع والطرح (القيمة المكانية، تصحيح الخطأ، التحقق بالجمع)</option>
+                <option value="S8">الحصة 8: لبنة الجمع 2 والضرب (سلم الأعداد، المبادلة في الطرح)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-xs text-right border-collapse">
+              <thead>
+                <tr class="bg-slate-100 text-slate-700 border-b border-slate-200">
+                  <th class="p-2.5 font-extrabold">التلميذ / مسار</th>
+                  <th class="p-2.5 font-extrabold">اللغة العربية (الهدف: أقصوصة)</th>
+                  <th class="p-2.5 font-extrabold">اللغة الفرنسية (الهدف: Phrase D.P)</th>
+                  <th class="p-2.5 font-extrabold">الرياضيات (الهدف: قسمة)</th>
+                  <th class="p-2.5 font-extrabold text-center">وضعية الدعم</th>
+                  <th class="p-2.5 font-extrabold text-center">مبيان التلميذ</th>
+                </tr>
+              </thead>
+              <tbody id="prog-table-body" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. STUDENTS & GUARDIANS DIRECTORY -->
+      <section id="view-students" class="view-section hidden space-y-4">
+        <div class="glass-card rounded-2xl p-4 sm:p-5 shadow-xs">
+          <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 mb-4">
+            <div>
+              <h2 class="text-lg font-extrabold text-slate-800 flex items-center gap-2">
+                <i data-lucide="users" class="w-5 h-5 text-emerald-700"></i>
+                <span>دليل التلاميذ والتواصل الفوري مع أولياء الأمور</span>
+              </h2>
+              <p class="text-xs text-slate-500 mt-0.5">بيانات حقيقية مستخرجة من لوائح مدرسة لأكدال وملف أولياء الأمور (324 تلميذاً بالمستويين 5 و 6).</p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <input id="stu-search" type="search" placeholder="بحث بالاسم، رمز مسار، أو الهاتف..." class="px-3.5 py-2 rounded-xl border border-slate-300 text-xs w-full sm:w-64 outline-none focus:border-emerald-600" />
+              <select id="stu-level-filter" class="px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold bg-white">
+                <option value="all">المستويان 5 و 6</option>
+                <option value="5">المستوى الخامس فقط</option>
+                <option value="6">المستوى السادس فقط</option>
+              </select>
+              <select id="stu-group-filter" class="px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold bg-white"></select>
+            </div>
+          </div>
+
+          <div id="stu-count-bar" class="text-xs font-bold text-slate-600 mb-3"></div>
+          <div id="stu-cards-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+          <div id="stu-pagination" class="mt-4 flex items-center justify-center gap-2"></div>
+        </div>
+      </section>
+
+      <!-- 5. ADMIN: GROUPS, TEACHERS & ANNUAL PROMOTION -->
+      <section id="view-admin" class="view-section hidden space-y-5">
+        <!-- Group Management -->
+        <div class="glass-card rounded-2xl p-4 sm:p-5 shadow-xs">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+            <div>
+              <h2 class="text-lg font-extrabold text-slate-800 flex items-center gap-2">
+                <i data-lucide="layers" class="w-5 h-5 text-emerald-700"></i>
+                <span>إدارة مجموعات الدعم وإسناد الأساتذة</span>
+              </h2>
+              <p class="text-xs text-slate-500">إنشاء مجموعات دعم جديدة (أحادية أو متعددة المستويات)، تعديل الإسناد، وتوزيع التلاميذ.</p>
+            </div>
+            <button type="button" id="btn-new-group" class="px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold flex items-center gap-1.5 transition">
+              <i data-lucide="plus-circle" class="w-4 h-4"></i><span>إنشاء مجموعة دعم جديدة</span>
+            </button>
+          </div>
+          <div id="admin-groups-list" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+        </div>
+
+        <!-- Teachers Management -->
+        <div class="glass-card rounded-2xl p-4 sm:p-5 shadow-xs">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+            <div>
+              <h3 class="text-base font-extrabold text-slate-800 flex items-center gap-2">
+                <i data-lucide="user-check" class="w-5 h-5 text-emerald-700"></i>
+                <span>إدارة حسابات أساتذة الدعم والصلاحيات</span>
+              </h3>
+            </div>
+            <button type="button" id="btn-new-teacher" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold flex items-center gap-1.5 transition">
+              <i data-lucide="user-plus" class="w-4 h-4"></i><span>إضافة أستاذ دعم</span>
+            </button>
+          </div>
+          <div id="admin-teachers-list" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+        </div>
+
+        <!-- Annual Promotion Tool -->
+        <div class="rounded-2xl bg-gradient-to-l from-amber-50 to-white border-2 border-amber-300 p-5 shadow-xs">
+          <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div>
+              <h3 class="text-base font-extrabold text-amber-950 flex items-center gap-2">
+                <i data-lucide="graduation-cap" class="w-5 h-5 text-amber-700"></i>
+                <span>الترقية السنوية وتغيير مستويات التلاميذ (نهاية الموسم الدراسي)</span>
+              </h3>
+              <p class="text-xs text-slate-600 mt-1">
+                يتيح هذا الإجراء ترقية تلاميذ المستوى الخامس الناجحين تلقائياً إلى المستوى السادس، وتخريج تلاميذ المستوى السادس نحو السلك الإعدادي مع حفظ أرشيف الموسم.
+              </p>
+            </div>
+            <button type="button" id="btn-open-promotion" class="px-4 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold flex items-center gap-1.5 shrink-0 transition shadow">
+              <i data-lucide="arrow-up-circle" class="w-4 h-4"></i><span>بدء الترقية السنوية</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 6. REPORTS, BACKUP & REAL-TIME SYNC -->
+      <section id="view-reports" class="view-section hidden space-y-5">
+        <!-- Official Printable Reports & Excel Export -->
+        <div class="glass-card rounded-2xl p-4 sm:p-5 shadow-xs">
+          <h2 class="text-lg font-extrabold text-slate-800 flex items-center gap-2 mb-1">
+            <i data-lucide="printer" class="w-5 h-5 text-emerald-700"></i>
+            <span>التقارير الرسمية القابلة للطباعة والتصدير (PDF / Excel)</span>
+          </h2>
+          <p class="text-xs text-slate-500 mb-4">تصدر جميع التقارير بترويسة وشعار <strong>وزارة التربية الوطنية والتعليم الأولي والتكوين المهني والتأهيل</strong> وتوقيع الإشراف التربوي.</p>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <button type="button" id="btn-print-pdf" class="p-4 rounded-2xl border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-right transition group">
+              <div class="flex items-center justify-between mb-2">
+                <i data-lucide="file-text" class="w-6 h-6 text-emerald-700"></i>
+                <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-emerald-700 text-white">PDF رسمي</span>
+              </div>
+              <div class="font-extrabold text-sm text-emerald-950">طباعة التقرير الدوري / السنوي</div>
+              <div class="text-[11px] text-emerald-800 mt-1">تقرير شامل بترويسة الوزارة، نسب الغياب والتحكم في المواد الـ3، ولائحة التلاميذ.</div>
+            </button>
+
+            <button type="button" id="btn-export-excel" class="p-4 rounded-2xl border border-blue-200 bg-blue-50 hover:bg-blue-100 text-right transition">
+              <div class="flex items-center justify-between mb-2">
+                <i data-lucide="table" class="w-6 h-6 text-blue-700"></i>
+                <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-blue-700 text-white">Excel / CSV</span>
+              </div>
+              <div class="font-extrabold text-sm text-blue-950">تصدير جدول البيانات إلى Excel</div>
+              <div class="text-[11px] text-blue-800 mt-1">ملف UTF-8 متوافق مع إكسل يضم رمز مسار، المستويات، الغيابات، وهواتف الأولياء.</div>
+            </button>
+
+            <button type="button" id="btn-share-report-wa" class="p-4 rounded-2xl border border-green-200 bg-green-50 hover:bg-green-100 text-right transition">
+              <div class="flex items-center justify-between mb-2">
+                <i data-lucide="message-circle" class="w-6 h-6 text-green-700"></i>
+                <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-green-700 text-white">واتساب</span>
+              </div>
+              <div class="font-extrabold text-sm text-green-950">مشاركة الحصيلة عبر واتساب</div>
+              <div class="text-[11px] text-green-800 mt-1">إرسال ملخص فوري لنسب الحضور والتحكم إلى مجموعة أساتذة مدرسة لأكدال أو الإدارة.</div>
+            </button>
+          </div>
+        </div>
+
+        <!-- Backup & Restore -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div class="glass-card rounded-2xl p-4 sm:p-5 shadow-xs space-y-3">
+            <h3 class="font-extrabold text-slate-800 text-sm flex items-center gap-2">
+              <i data-lucide="database-backup" class="w-4 h-4 text-emerald-700"></i>
+              <span>النسخ الاحتياطي واستعادة البيانات (Backup &amp; Restore)</span>
+            </h3>
+            <p class="text-xs text-slate-500">احفظ نسخة احتياطية كاملة (JSON) على هاتفك أو حاسوبك، أو استعد نسخة سابقة بنقرة واحدة.</p>
+            <div class="flex flex-wrap gap-2 pt-1">
+              <button type="button" id="btn-backup-json" class="px-4 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold flex items-center gap-1.5 transition">
+                <i data-lucide="download" class="w-4 h-4"></i><span>تصدير نسخة احتياطية (JSON)</span>
+              </button>
+              <label class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold flex items-center gap-1.5 transition cursor-pointer">
+                <i data-lucide="upload" class="w-4 h-4"></i><span>استيراد نسخة احتياطية</span>
+                <input id="input-restore-json" type="file" accept=".json" class="hidden" />
+              </label>
+              <button type="button" id="btn-reset-demo" class="px-3.5 py-2.5 rounded-xl border border-red-300 text-red-700 hover:bg-red-50 text-xs font-bold transition">
+                استعادة البيانات الأصلية
+              </button>
+            </div>
+          </div>
+
+          <!-- Real-Time Cloud Sync Config -->
+          <div class="glass-card rounded-2xl p-4 sm:p-5 shadow-xs space-y-3">
+            <h3 class="font-extrabold text-slate-800 text-sm flex items-center gap-2">
+              <i data-lucide="cloud" class="w-4 h-4 text-emerald-700"></i>
+              <span>إعدادات التزامن الآني السحابي (Firebase Realtime Sync)</span>
+            </h3>
+            <p class="text-xs text-slate-500">يعمل التطبيق تلقائياً بالتزامن المحلي الآني + وضع العمل المؤقت دون إنترنت. للربط المباشر بين هواتف جميع الأساتذة والمشرف، أدخل رابط قاعدة بيانات Firebase أدناه:</p>
+            <div class="flex flex-col sm:flex-row gap-2">
+              <input id="firebase-url-input" type="url" dir="ltr" placeholder="https://agdal-daam-default-rtdb.firebaseio.com"
+                class="flex-1 px-3 py-2 rounded-xl border border-slate-300 text-xs outline-none focus:border-emerald-600" />
+              <button type="button" id="btn-save-sync" class="px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold transition shrink-0">حفظ وتفعيل</button>
+            </div>
+            <div id="sync-detail-status" class="text-[11px] font-bold text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-xl p-2.5"></div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- Mobile Bottom Navigation Bar -->
+    <nav class="md:hidden fixed bottom-0 inset-x-0 bg-white border-t border-slate-200 z-30 shadow-lg no-print">
+      <div class="grid grid-cols-5 text-[10px] font-bold text-slate-500" id="mobile-nav">
+        <button type="button" data-tab="dashboard" class="mnav-btn py-2 flex flex-col items-center gap-0.5">
+          <i data-lucide="layout-dashboard" class="w-5 h-5"></i><span>الرئيسية</span>
+        </button>
+        <button type="button" data-tab="attendance" class="mnav-btn py-2 flex flex-col items-center gap-0.5">
+          <i data-lucide="calendar-check-2" class="w-5 h-5"></i><span>الغياب</span>
+        </button>
+        <button type="button" data-tab="progress" class="mnav-btn py-2 flex flex-col items-center gap-0.5">
+          <i data-lucide="trending-up" class="w-5 h-5"></i><span>التحسن</span>
+        </button>
+        <button type="button" data-tab="students" class="mnav-btn py-2 flex flex-col items-center gap-0.5">
+          <i data-lucide="users" class="w-5 h-5"></i><span>التلاميذ</span>
+        </button>
+        <button type="button" data-tab="reports" class="mnav-btn py-2 flex flex-col items-center gap-0.5">
+          <i data-lucide="file-spreadsheet" class="w-5 h-5"></i><span>التقارير</span>
+        </button>
+      </div>
+    </nav>
+
+    <!-- ==================== OFFICIAL PRINTABLE REPORT AREA ==================== -->
+    <section id="print-report-area" class="print-only p-6 bg-white text-slate-900"></section>
+
+  </div>
+
+  <script>
+    // ==================== GROUNDED REAL DATA (324 Students: 5APG-1..4 & 6APG-1..5) ====================
+    const INITIAL_STUDENTS = [{"id":"R214093547","n":"أكور فاطمة","lv":5,"cl":"5APG-1","gr":"G2","gd":"رشيد اكور","rl":"أب","ph":"0612534178","ar0":"فقرة","ar":"أقصوصة","fr0":"Graph. Comp.","fr":"Phrase (D.P)","ma0":"ضرب","ma":"قسمة","st":"متحكم كلياً","dg":1},{"id":"R221054750","n":"ابيتان هدى","lv":5,"cl":"5APG-1","gr":"G2","gd":"عمر ابيتان","rl":"أب","ph":"","ar0":"كلمة","ar":"فقرة","fr0":"Lettre","fr":"Mot avancé","ma0":"طرح","ma":"ضرب","st":"دعم التثبيت","dg":1},{"id":"R213126262","n":"اتزالت هدى","lv":5,"cl":"5APG-1","gr":"G1","gd":"حسن اتزالت","rl":"أب","ph":"0621219073","ar0":"حرف","ar":"فقرة","fr0":"Lettre","fr":"Mot simple","ma0":"رقمان","ma":"جمع","st":"دعم مستعجل","dg":1},{"id":"R220013277","n":"اخياط اسامة","lv":5,"cl":"5APG-1","gr":"G2","gd":"يوسف اخياط","rl":"أب","ph":"0613462526","ar0":"فقرة","ar":"فقرة","fr0":"Mot simple","fr":"Mot avancé","ma0":"جمع","ma":"قسمة","st":"دعم التثبيت","dg":1},{"id":"R229004680","n":"ادامجاة منال","lv":5,"cl":"5APG-1","gr":"G1","gd":"رشيد ادمحاة","rl":"أب","ph":"0652772575","ar0":"فقرة","ar":"فقرة","fr0":"Débutant","fr":"Lettre","ma0":"جمع","ma":"طرح","st":"دعم مستعجل","dg":1},{"id":"R209077738","n":"اشن هاجر","lv":5,"cl":"5APG-1","gr":"G2","gd":"ابراهيم أشن","rl":"أب","ph":"0668771825","ar0":"فقرة","ar":"فقرة","fr0":"Phrase (D.P)","fr":"Phrase (D.P)","ma0":"قسمة","ma":"قسمة","st":"دعم التثبيت","dg":1},{"id":"R210093484","n":"اطراح اشرف","lv":5,"cl":"5APG-1","gr":"G2","gd":"عبد الصمد اطراح","rl":"أب","ph":"0605157687","ar0":"أقصوصة","ar":"أقصوصة","fr0":"Texte","fr":"Texte","ma0":"ضرب","ma":"ضرب","st":"دعم التثبيت","dg":1},{"id":"R220033349","n":"اعنتري احمد","lv":5,"cl":"5APG-1","gr":"G1","gd":"الحسن أعنتري","rl":"أب","ph":"0662642540","ar0":"كلمة","ar":"كلمة","fr0":"Mot avancé","fr":"Mot avancé","ma0":"ضرب","ma":"قسمة","st":"دعم مستعجل","dg":1},{"id":"R228017409","n":"افقيرن انس","lv":5,"cl":"5APG-1","gr":"G1","gd":"حسن أفقيرن","rl":"أب","ph":"0662416646","ar0":"كلمة","ar":"كلمة","fr0":"Lettre","fr":"Mot simple","ma0":"جمع","ma":"طرح","st":"دعم مستعجل","dg":1},{"id":"R226035279","n":"السبيطي يحيى","lv":5,"cl":"5APG-1","gr":"G2","gd":"باسو السبيطي","rl":"أب","ph":"0704826621","ar0":"فقرة","ar":"فقرة","fr0":"Lettre","fr":"Mot avancé","ma0":"طرح","ma":"طرح","st":"دعم التثبيت","dg":1},{"id":"R219038916","n":"الشياظمي خديجة","lv":5,"cl":"5APG-1","gr":"G1","gd":"ابراهيم الشياظمي","rl":"أب","ph":"0666771780","ar0":"حرف","ar":"كلمة","fr0":"Lettre","fr":"Mot avancé","ma0":"طرح","ma":"ضرب","st":"دعم مستعجل","dg":1},{"id":"R223006019","n":"الكريزي محمد","lv":5,"cl":"5APG-1","gr":"G1","gd":"بلعيد الكريزي","rl":"أب","ph":"0661743061","ar0":"حرف","ar":"كلمة","fr0":"Débutant","fr":"Débutant","ma0":"طرح","ma":"طرح","st":"دعم مستعجل","dg":1},{"id":"R220013289","n":"الناضر الاء","lv":5,"cl":"5APG-1","gr":"G2","gd":"سعيد الناضر","rl":"أب","ph":"0619969318","ar0":"فقرة","ar":"فقرة","fr0":"Graph. Comp.","fr":"Phrase (D.P)","ma0":"طرح","ma":"قسمة","st":"دعم التثبيت","dg":1},{"id":"R222013295","n":"النايري ريحان","lv":5,"cl":"5APG-1","gr":"G2","gd":"سعيد النايري","rl":"أب","ph":"0666854719","ar0":"فقرة","ar":"فقرة","fr0":"Mot simple","fr":"Mot avancé","ma0":"ضرب","ma":"ضرب","st":"دعم التثبيت","dg":1},{"id":"R226013270","n":"املوك عبد الرحمان","lv":5,"cl":"5APG-1","gr":"G1","gd":"علال املوك","rl":"أب","ph":"0602464712","ar0":"حرف","ar":"كلمة","fr0":"Lettre","fr":"Mot avancé","ma0":"جمع","ma":"ضرب","st":"دعم مستعجل","dg":1},{"id":"R215067749","n":"اولواد محمد امين","lv":5,"cl":"5APG-1","gr":"G1","gd":"حمزة اولواد","rl":"أب","ph":"0699885299","ar0":"كلمة","ar":"فقرة","fr0":"Débutant","fr":"Lettre","ma0":"طرح","ma":"طرح","st":"دعم مستعجل","dg":1},{"id":"R211125994","n":"ايت امغار يوسف","lv":5,"cl":"5APG-1","gr":"G1","gd":"اعراب ايت امغار","rl":"أب","ph":"0651446821","ar0":"حرف","ar":"كلمة","fr0":"Lettre","fr":"Lettre","ma0":"جمع","ma":"طرح","st":"دعم مستعجل","dg":1},{"id":"R201028312","n":"ايت فرجي محمد امين","lv":5,"cl":"5APG-1","gr":"G1","gd":"عمر ايت فرجي","rl":"أب","ph":"0637898278","ar0":"حرف","ar":"كلمة","fr0":"Lettre","fr":"Lettre","ma0":"رقمان","ma":"جمع","st":"دعم مستعجل","dg":1},{"id":"R215105469","n":"ايت كوزال فاطمة الزهراء","lv":5,"cl":"5APG-1","gr":"G2","gd":"عزيز ايت كوزال","rl":"أب","ph":"0665818431","ar0":"فقرة","ar":"فقرة","fr0":"Mot simple","fr":"Phrase (D.P)","ma0":"جمع","ma":"قسمة","st":"دعم التثبيت","dg":1},{"id":"R202028316","n":"ايت يعقوب مريم","lv":5,"cl":"5APG-1","gr":"G1","gd":"تودة سعدي","rl":"أم","ph":"0635357687","ar0":"كلمة","ar":"كلمة","fr0":"Débutant","fr":"Débutant","ma0":"رقمان","ma":"رقمان","st":"دعم مستعجل","dg":1},{"id":"R204073683","n":"بزماض ندى","lv":5,"cl":"5APG-1","gr":"G2","gd":"محمد بزماض","rl":"أب","ph":"0670657602","ar0":"أقصوصة","ar":"أقصوصة","fr0":"Mot avancé","fr":"Phrase (D.P)","ma0":"جمع","ma":"قسمة","st":"متحكم كلياً","dg":1},{"id":"R214019155","n":"بن اسويس الياس","lv":5,"cl":"5APG-1","gr":"G1","gd":"عبد الرحيم بن اسويس","rl":"أب","ph":"0659247411","ar0":"كلمة","ar":"فقرة","fr0":"Lettre","fr":"Lettre","ma0":"رقمان","ma":"ضرب","st":"دعم مستعجل","dg":1},{"id":"R227013272","n":"بهوش ايوب","lv":5,"cl":"5APG-1","gr":"G1","gd":"محمد بهوش","rl":"أب","ph":"0667883651","ar0":"فقرة","ar":"فقرة","fr0":"Mot simple","fr":"Graph. Comp.","ma0":"رقمان","ma":"جمع","st":"دعم مستعجل","dg":1},{"id":"R228013298","n":"بوعلي اكرام","lv":5,"cl":"5APG-1","gr":"G2","gd":"كمال بوعلي","rl":"أب","ph":"0611498324","ar0":"كلمة","ar":"فقرة","fr0":"Phrase (D.P)","fr":"Phrase (D.P)","ma0":"ضرب","ma":"قسمة","st":"دعم التثبيت","dg":1},{"id":"R228013297","n":"بوعلي وئام","lv":5,"cl":"5APG-1","gr":"G2","gd":"كمال بوعلي","rl":"أب","ph":"0611498324","ar0":"أقصوصة","ar":"أقصوصة","fr0":"Phrase (D.P)","fr":"Phrase (D.P)","ma0":"ضرب","ma":"قسمة","st":"متحكم كلياً","dg":1},{"id":"R221032348","n":"بوكيو زكرياء","lv":5,"cl":"5APG-1","gr":"G1","gd":"الحسان بوكايو","rl":"أب","ph":"0661387287","ar0":"كلمة","ar":"كلمة","fr0":"Mot avancé","fr":"Mot avancé","ma0":"جمع","ma":"ضرب","st":"دعم مستعجل","dg":1},{"id":"R218128595","n":"بولورد نورة","lv":5,"cl":"5APG-1","gr":"G2","gd":"عبد الله بولورد","rl":"أب","ph":"0611227857","ar0":"فقرة","ar":"أقصوصة","fr0":"Mot avancé","fr":"Mot avancé","ma0":"طرح","ma":"طرح","st":"دعم التثبيت","dg":1},{"id":"R224050632","n":"جلول مروى","lv":5,"cl":"5APG-1","gr":"G2","gd":"اجة ايت الطالب","rl":"أم","ph":"0618392033","ar0":"أقصوصة","ar":"أقصوصة","fr0":"Mot avancé","fr":"Graph. Comp.","ma0":"جمع","ma":"ضرب","st":"دعم التثبيت","dg":1},{"id":"R215107051","n":"حمادي عبد الرحمان","lv":5,"cl":"5APG-1","gr":"G2","gd":"الحسن حمادي","rl":"أب","ph":"0687154188","ar0":"أقصوصة","ar":"أقصوصة","fr0":"Texte","fr":"Texte","ma0":"قسمة","ma":"قسمة","st":"متحكم كلياً","dg":1},{"id":"R201073563","n":"حمري مصعب","lv":5,"cl":"5APG-1","gr":"G2","gd":"أحمد حمري","rl":"أب","ph":"0622476786","ar0":"فقرة","ar":"أقصوصة","fr0":"Phrase (D.P)","fr":"Phrase (D.P)","ma0":"طرح","ma":"قسمة","st":"متحكم كلياً","dg":1},{"id":"R218105478","n":"خليل انس","lv":5,"cl":"5APG-1","gr":"G2","gd":"سعيد خليل","rl":"أب","ph":"0665949319","ar0":"كلمة","ar":"فقرة","fr0":"Phrase (D.P)","fr":"Phrase (D.P)","ma0":"طرح","ma":"ضرب","st":"دعم التثبيت","dg":1},{"id":"R215092365","n":"خينوش لحسن","lv":5,"cl":"5APG-1","gr":"G1","gd":"ابراهيم خينوش","rl":"أب","ph":"0663600684","ar0":"حرف","ar":"كلمة","fr0":"Débutant","fr":"Lettre","ma0":"جمع","ma":"جمع","st":"دعم مستعجل","dg":1},{"id":"R211042661","n":"ديماني سعد","lv":5,"cl":"5APG-1","gr":"G1","gd":"بوجمعة ديماني","rl":"أب","ph":"0673370161","ar0":"كلمة","ar":"فقرة","fr0":"Débutant","fr":"Lettre","ma0":"رقمان","ma":"جمع","st":"دعم مستعجل","dg":1},{"id":"R214126239","n":"سفرت جنات","lv":5,"cl":"5APG-1","gr":"G1","gd":"الحسن سفرت","rl":"أب","ph":"0684571974","ar0":"حرف","ar":"كلمة","fr0":"Lettre","fr":"Mot simple","ma0":"جمع","ma":"ضرب","st":"دعم مستعجل","dg":1},{"id":"R210126242","n":"سفرت خديجة","lv":5,"cl":"5APG-1","gr":"G2","gd":"الحسن سفرت","rl":"أب","ph":"0684571974","ar0":"فقرة","ar":"فقرة","fr0":"Mot simple","fr":"Mot simple","ma0":"جمع","ma":"ضرب","st":"دعم التثبيت","dg":1},{"id":"R211075134","n":"لبريدي خديجة","lv":5,"cl":"5APG-1","gr":"G2","gd":"حليمة الوهابي","rl":"أم","ph":"6420608008","ar0":"كلمة","ar":"فقرة","fr0":"Lettre","fr":"Mot avancé","ma0":"طرح","ma":"طرح","st":"دعم التثبيت","dg":1},{"id":"R211128626","n":"لحيال رقية","lv":5,"cl":"5APG-1","gr":"G2","gd":"كريم الحيال","rl":"أب","ph":"0661062337","ar0":"فقرة","ar":"أقصوصة","fr0":"Mot avancé","fr":"Mot avancé","ma0":"جمع","ma":"ضرب","st":"دعم التثبيت","dg":1},{"id":"R218077635","n":"مفليح حفصة","lv":5,"cl":"5APG-1","gr":"G2","gd":"هشام مفليح","rl":"أب","ph":"0659737869","ar0":"فقرة","ar":"أقصوصة","fr0":"Graph. Comp.","fr":"Phrase (D.P)","ma0":"طرح","ma":"قسمة","st":"متحكم كلياً","dg":1},{"id":"R217105519","n":"موقير جود","lv":5,"cl":"5APG-1","gr":"G2","gd":"محمد موقير","rl":"أب","ph":"0640297891","ar0":"فقرة","ar":"أقصوصة","fr0":"Mot avancé","fr":"Mot avancé","ma0":"قسمة","ma":"قسمة","st":"دعم التثبيت","dg":1},{"id":"R205042041","n":"ورحيم كوثر","lv":5,"cl":"5APG-1","gr":"G1","gd":"حسن ورحيم","rl":"أب","ph":"0615995669","ar0":"فقرة","ar":"فقرة","fr0":"Lettre","fr":"Mot simple","ma0":"رقمان","ma":"جمع","st":"دعم مستعجل","dg":1},{"id":"R228044703","n":"ابرايم محمد امين","lv":5,"cl":"5APG-2","gr":"G2","gd":"بجمع ابرايم","rl":"أب","ph":"0674397078","ar0":"فقرة","ar":"فقرة","fr0":"Texte","fr":"Texte","ma0":"ضرب","ma":"قسمة","st":"دعم التثبيت","dg":1},{"id":"R229013286","n":"ازكي صفاء","lv":5,"cl":"5APG-2","gr":"G1","gd":"الحسين ازكي","rl":"أب","ph":"0662424992","ar0":"كلمة","ar":"كلمة","fr0":"Débutant","fr":"Mot simple","ma0":"جمع","ma":"جمع","st":"دعم مستعجل","dg":1},{"id":"R214025531","n":"اسنام الحسين","lv":5,"cl":"5APG-2","gr":"G1","gd":"البشير اسنام","rl":"أب","ph":"0668446501","ar0":"كلمة","ar":"فقرة","fr0":"Lettre","fr":"Mot simple","ma0":"ضرب","ma":"ضرب","st":"دعم مستعجل","dg":1},{"id":"R212124556","n":"اعفير حفصة","lv":5,"cl":"5APG-2","gr":"G2","gd":"الحسين اعفير","rl":"أب","ph":"0666941045","ar0":"فقرة","ar":"فقرة","fr0":"Mot simple","fr":"Graph. Comp.","ma0":"جمع","ma":"ضرب","st":"دعم التثبيت","dg":1},{"id":"R212094207","n":"اعمر يحيى","lv":5,"cl":"5APG-2","gr":"G1","gd":"رشيد اعمر","rl":"أب","ph":"0661444095","ar0":"فقرة","ar":"فقرة","fr0":"Mot simple","fr":"Mot simple","ma0":"جمع","ma":"ضرب","st":"دعم مستعجل","dg":1},{"id":"R205041227","n":"اكجطاون نورة","lv":5,"cl":"5APG-2","gr":"G1","gd":"سعيد اكجضاون","rl":"أب","ph":"0611677074","ar0":"كلمة","ar":"كلمة","fr0":"Débutant","fr":"Lettre","ma0":"رقمان","ma":"جمع","st":"دعم مستعجل","dg":1},{"id":"J200006554","n":"الانصار ايمن","lv":5,"cl":"5APG-2","gr":"G1","gd":"احمد الأنصار","rl":"أب","ph":"0677782357","ar0":"مبتدئ","ar":"مبتدئ","fr0":"Débutant","fr":"Débutant","ma0":"رقم واحد","ma":"رقم واحد","st":"دعم مستعجل","dg":1},{"id":"R221013292","n":"البوزيدي عائشة","lv":5,"cl":"5APG-2","gr":"G2","gd":"ابراهيم البوزيدي","rl":"أب","ph":"0673368216","ar0":"أقصوصة","ar":"أقصوصة","fr0":"Texte","fr":"Texte","ma0":"قسمة","ma":"قسمة","st":"متحكم كلياً","dg":1},{"id":"R223013291","n":"الحلوي فاطمة الزهراء","lv":5,"cl":"5APG-2","gr":"G2","gd":"غزلان الزروالي","rl":"وصي","ph":"062378141","ar0":"فقرة","ar":"فقرة","fr0":"Lettre","fr":"Phrase (D.P)","ma0":"جمع","ma":"طرح","st":"دعم التثبيت","dg":1},{"id":"R217092356","n":"الحميري كوثر","lv":5,"cl":"5APG-2","gr":"G2","gd":"محمد الحميري","rl":"أب","ph":"0676322146","ar0":"فقرة","ar":"فقرة","fr0":"Mot simple","fr":"Mot avancé","ma0":"طرح","ma":"طرح","st":"دعم التثبيت","dg":1},{"id":"R222035288","n":"السبيطي خدوج","lv":5,"cl":"5APG-2","gr":"G2","gd":"باسو السبيطي","rl":"أب","ph":"0704826621","ar0":"فقرة","ar":"أقصوصة","fr0":"Phrase (D.P)","fr":"Phrase (D.P)","ma0":"جمع","ma":"قسمة","st":"متحكم كلياً","dg":1},{"id":"R215126253","n":"السوسي زكرياء","lv":5,"cl":"5APG-2","gr":"G1","gd":"الحسن السوسي","rl":"أب","ph":"0666520125","ar0":"حرف","ar":"كلمة","fr0":"Débutant","fr":"Lettre","ma0":"جمع","ma":"طرح","st":"دعم مستعجل","dg":1},{"id":"R214102991","n":"الشاطري عفاف","lv":5,"cl":"5APG-2","gr":"G1","gd":"محمد الشاطري","rl":"أب","ph":"0641369351","ar0":"كلمة","ar":"فقرة","fr0":"Mot simple","fr":"Mot simple","ma0":"جمع","ma":"ضرب","st":"دعم مستعجل","dg":1},{"id":"H215067829","n":"الطالبي عمران","lv":5,"cl":"5APG-2","gr":"G1","gd":"الحسن الطالبي","rl":"أب","ph":"0602583751","ar0":"كلمة","ar":"كلمة","fr0":"Mot avancé","fr":"Mot avancé","ma0":"ضرب","ma":"ضرب","st":"دعم مستعجل","dg":1},{"id":"R191073490","n":"المخدري معاذ","lv":5,"cl":"5APG-2","gr":"G2","gd":"ادريس المخدري","rl":"أب","ph":"0662884434","ar0":"فقرة","ar":"فقرة","fr0":"Phrase (D.P)","fr":"Phrase (D.P)","ma0":"قسمة","ma":"قسمة","st":"دعم التثبيت","dg":1},{"id":"R228008212","n":"اليزيدي رضا الله","lv":5,"cl":"5APG-2","gr":"G2","gd":"محمد اليزيدي","rl":"أب","ph":"0628790093","ar0":"كلمة","ar":"فقرة","fr0":"Mot simple","fr":"Graph. Comp.","ma0":"جمع","ma":"طرح","st":"دعم التثبيت","dg":1},{"id":"R220027712","n":"امجوض احسان","lv":5,"cl":"5APG-2","gr":"G2","gd":"لعربي امجوض","rl":"أب","ph":"0627929697","ar0":"فقرة","ar":"فقرة","fr0":"Graph. Comp.","fr":"Graph. Comp.","ma0":"طرح","ma":"قسمة","st":"دعم التثبيت","dg":1},{"id":"R226013284","n":"امسفع اريج","lv":5,"cl":"5APG-2","gr":"G1","gd":"طيب امسفع","rl":"أب","ph":"0668970252","ar0":"فقرة","ar":"فقرة","fr0":"Mot simple","fr":"Mot avancé","ma0":"جمع","ma":"جمع","st":"دعم مستعجل","dg":1},{"id":"R220013276","n":"اموشال سعد","lv":5,"cl":"5APG-2","gr":"G2","gd":"ابراهيم اموشال","rl":"أب","ph":"0644466834","ar0":"فقرة","ar":"فقرة","fr0":"Mot avancé","fr":"Mot avancé","ma0":"طرح","ma":"طرح","st":"دعم التثبيت","dg":1},{"id":"R211077055","n":"اومليل احمد","lv":5,"cl":"5APG-2","gr":"G1","gd":"الطاهر TAHAR","rl":"أب","ph":"0629516589","ar0":"حرف","ar":"فقرة","fr0":"Débutant","fr":"Lettre","ma0":"طرح","ma":"طرح","st":"دعم مستعجل","dg":1},{"id":"R217073772","n":"بلقائد محمد","lv":5,"cl":"5APG-2","gr":"G1","gd":"ولي الأمر","rl":"أب","ph":"","ar0":"كلمة","ar":"كلمة","fr0":"Lettre","fr":"Mot simple","ma0":"رقمان","ma":"جمع","st":"دعم مستعجل","dg":1},{"id":"R219073271","n":"بنحمو اميمة","lv":5,"cl":"5APG-2","gr":"G2","gd":"مبارك بنحمو","rl":"أب","ph":"0701048165","ar0":"أقصوصة","ar":"أقصوصة","fr0":"Mot simple","fr":"Mot simple","ma0":"ضرب","ma":"قسمة","st":"دعم التثبيت","dg":1},{"id":"R219097065","n":"بوزيد فاطمة الزهراء","lv":5,"cl":"5APG-2","gr":"G2","gd":"ابراهيم بوزيد","rl":"أب","ph":"0636390855","ar0":"فقرة","ar":"فقرة","fr0":"Mot avancé","fr":"Graph. Comp.","ma0":"طرح","ma":"ضرب","st":"دعم التثبيت","dg":1},{"id":"R221033257","n":"بوهادي انصاف","lv":5,"cl":"5APG-2","gr":"G2","gd":"احمد بوهادي","rl":"أب","ph":"0678876699","ar0":"فقرة","ar":"فقرة","fr0":"Mot avancé","fr":"Phrase (D.P)","ma0":"جمع","ma":"قسمة","st":"دعم التثبيت","dg":1},{"id":"R218019152","n":"تغنات سفيان","lv":5,"cl":"5APG-2","gr":"G2","gd":"الحسين تغنات","rl":"أب","ph":"0662808177","ar0":"فقرة","ar":"فقرة","fr0":"Mot simple","fr":"Mot simple","ma0":"طرح","ma":"ضرب","st":"دعم التثبيت","dg":1},{"id":"R218089101","n":"تلا مريم","lv":5,"cl":"5APG-2","gr":"G1","gd":"عدنان تلا","rl":"أب","ph":"0665167256","ar0":"فقرة","ar":"فقرة","fr0":"Mot avancé","fr":"Mot avancé","ma0":"جمع","ma":"جمع","st":"دعم مستعجل","dg":1},{"id":"R215105481","n":"توبي جنات","lv":5,"cl":"5APG-2","gr":"G1","gd":"عادل توبي","rl":"أب","ph":"0661495469","ar0":"حرف","ar":"كلمة","fr0":"Débutant","fr":"Lettre","ma0":"جمع","ma":"طرح","st":"دعم مستعجل","dg":1},{"id":"B216073134","n":"خيضر ميساء","lv":5,"cl":"5APG-2","gr":"G2","gd":"محمد خيضر","rl":"أب","ph":"0600060719","ar0":"فقرة","ar":"أقصوصة","fr0":"Graph. Comp.","fr":"Graph. Comp.","ma0":"طرح","ma":"ضرب","st":"دعم التثبيت","dg":1},{"id":"R220013296","n":"دهباني اسماء","lv":5,"cl":"5APG-2","gr":"G2","gd":"عبد الرحمان دهباني","rl":"أب","ph":"0615515509","ar0":"فقرة","ar":"أقصوصة","fr0":"Phrase (D.P)","fr":"Phrase (D.P)","ma0":"طرح","ma":"طرح","st":"دعم التثبيت","dg":1},{"id":"R216073148","n":"زربان اسراء","lv":5,"cl":"5APG-2","gr":"G1","gd":"عبد الله زربان","rl":"أب","ph":"0661942449","ar0":"حرف","ar":"كلمة","fr0":"Lettre","fr":"Lettre","ma0":"مبتدئ","ma":"جمع","st":"دعم مستعجل","dg":1},{"id":"R215128620","n":"صلاح الدين عبد الرحمان","lv":5,"cl":"5APG-2","gr":"G2","gd":"احمد صالح الدين","rl":"أب","ph":"0668798763","ar0":"فقرة","ar":"فقرة","fr0":"Mot simple","fr":"Mot avancé","ma0":"طرح","ma":"ضرب","st":"دعم التثبيت","dg":1},{"id":"R203055476","n":"عبو هاجر","lv":5,"cl":"5APG-2","gr":"G1","gd":"يوسف عبو","rl":"أب","ph":"0767593442","ar0":"كلمة","ar":"كلمة","fr0":"Lettre","fr":"Mot simple","ma0":"رقمان","ma":"جمع","st":"دعم مستعجل","dg":1},{"id":"R222013287","n":"لحيال فاطمة الزهراء","lv":5,"cl":"5APG-2","gr":"G2","gd":"ليلى الحيان","rl":"أم","ph":"0661417226","ar0":"فقرة","ar":"فقرة","fr0":"Mot avancé","fr":"Graph. Comp.","ma0":"ضرب","ma":"ضرب","st":"دعم التثبيت","dg":1},{"id":"R221066002","n":"لسري ايمن","lv":5,"cl":"5APG-2","gr":"G2","gd":"حافظ لسري","rl":"أب","ph":"0607486623","ar0":"فقرة","ar":"فقرة","fr0":"Phrase (D.P)","fr":"Texte","ma0":"طرح","ma":"قسمة","st":"دعم التثبيت","dg":1},{"id":"J211005985","n":"لعرباص رضا","lv":5,"cl":"5APG-2","gr":"G2","gd":"محمد لعرباص","rl":"أب","ph":"0648198927","ar0":"كلمة","ar":"فقرة","fr0":"Mot avancé","fr":"Graph. Comp.","ma0":"طرح","ma":"طرح","st":"دعم التثبيت","dg":1},{"id":"R215113676","n":"لعفر معاذ","lv":5,"cl":"5APG-2","gr":"G2","gd":"عبد المجيد لغفر","rl":"أب","ph":"0602064610","ar0":"كلمة","ar":"فقرة","fr0":"Mot simple","fr":"Graph. Comp.","ma0":"ضرب","ma":"ضرب","st":"دعم التثبيت","dg":1},{"id":"F210043739","n":"مستعين أيمن","lv":5,"cl":"5APG-2","gr":"G2","gd":"عبد الوهاب مستعين","rl":"أب","ph":"","ar0":"كلمة","ar":"فقرة","fr0":"Mot simple","fr":"Mot avancé","ma0":"ضرب","ma":"ضرب","st":"دعم التثبيت","dg":1},{"id":"R214116597","n":"هواري أسماء","lv":5,"cl":"5APG-2","gr":"G2","gd":"محمد هواري","rl":"أب","ph":"0635333503","ar0":"أقصوصة","ar":"أقصوصة","fr0":"Mot simple","fr":"Graph. Comp.","ma0":"طرح","ma":"طرح","st":"دعم التثبيت","dg":1},{"id":"R212128598","n":"أعزيز ريم","lv":5,"cl":"5APG-3","gr":"G1","gd":"رشيد اعزيز","rl":"أب","ph":"0698320056","ar0":"كلمة","ar":"أقصوصة","fr0":"Lettre","fr":"Mot simple","ma0":"جمع","ma":"طرح","st":"دعم مستعجل","dg":1},{"id":"R215105497","n":"ابورحيم هاجر","lv":5,"cl":"5APG-3","gr":"G2","gd":"الحوسين ابو رحيم","rl":"أب","ph":"0648436069","ar0":"أقصوصة","ar":"أقصوصة","fr0":"Phrase (D.P)","fr":"Phrase (D.P)","ma0":"جمع","ma":"قسمة","st":"متحكم كلياً","dg":1},{"id":"R221013293","n":"اخياط فاطمة الزهراء","lv":5,"cl":"5APG-3","gr":"G1","gd":"إبراهيم اخياط","rl":"أب","ph":"0666601717","ar0":"مبتدئ","ar":"حرف","fr0":"Débutant","fr":"Lettre","ma0":"رقمان","ma":"جمع","st":"دعم مستعجل","dg":1},{"id":"R214105503","n":"ازرقي ايوب","lv":5,"cl":"5APG-3","gr":"G2","gd":"الحسن ازرقي","rl":"أب","ph":"0662774405","ar0":"كلمة","ar":"فقرة","fr0":"Mot avancé","fr":"Mot avancé","ma0":"جمع","ma":"قسمة","st":"دعم التثبيت","dg":1},{"id":"R216106412","n":"اعراب انور","lv":5,"cl":"5APG-3","gr":"G2","gd":"محمد اعراب","rl":"أب","ph":"0662183410","ar0":"أقصوصة","ar":"أقصوصة","fr0":"Mot avancé","fr":"Phrase (D.P)","ma0":"قسمة","ma":"قسمة","st":"متحكم كلياً","dg":1},{"id":"R213025515","n":"اعراب اية","lv":5,"cl":"5APG-3","gr":"G2","gd":"العربي اعراب","rl":"أب","ph":"0655221447","ar0":"فقرة","ar":"فقرة","fr0":"Graph. Comp.","fr":"Phrase (D.P)","ma0":"جمع","ma":"طرح","st":"دعم التثبيت","dg":1},{"id":"R226013285","n":"اكرار مروى","lv":5,"cl":"5APG-3","gr":"G1","gd":"الحسن اكرار","rl":"أب","ph":"0668042102","ar0":"حرف","ar":"كلمة","fr0":"Débutant","fr":"Mot simple","ma0":"طرح","ma":"طرح","st":"دعم مستعجل","dg":1},{"id":"R217100663","n":"اكواس هاجر","lv":5,"cl":"5APG-3","gr":"G1","gd":"موىود اكواس","rl":"أب","ph":"0680029732","ar0":"أقصوصة","ar":"أقصوصة","fr0":"Mot avancé","fr":"Graph. Comp.","ma0":"جمع","ma":"جمع","st":"دعم مستعجل","dg":1},{"id":"R210022035","n":"البوخري هجر","lv":5,"cl":"5APG-3","gr":"G1","gd":"عبدالله البوخر","rl":"أب","ph":"0677257079","ar0":"كلمة","ar":"كلمة","fr0":"Mot simple","fr":"Mot simple","ma0":"جمع","ma":"ضرب","st":"دعم مستعجل","dg":1},{"id":"R212130682","n":"التكناني علياء","lv":5,"cl":"5APG-3","gr":"G2","gd":"عبد الرحمان التكناني","rl":"أب","ph":"0662170269","ar0":"أقصوصة","ar":"أقصوصة","fr0":"Mot avancé","fr":"Mot avancé","ma0":"طرح","ma":"ضرب","st":"دعم التثبيت","dg":1},{"id":"C211174170","n":"الحارتي إناس","lv":5,"cl":"5APG-3","gr":"G2","gd":"رشيد الحارتي","rl":"أب","ph":"","ar0":"فقرة","ar":"فقرة","fr0":"Mot avancé","fr":"Mot avancé","ma0":"طرح","ma":"ضرب","st":"دعم التثبيت","dg":1},{"id":"R215019199","n":"الحب ياسمين","lv":5,"cl":"5APG-3","gr":"G2","gd":"علي الحب","rl":"أب","ph":"0684284030","ar0":"فقرة","ar":"أقصوصة","fr0":"Lettre","fr":"Mot avancé","ma0":"جمع","ma":"قسمة","st":"دعم التثبيت","dg":1},{"id":"R221013274","n":"السعيدي يحيى","lv":5,"cl":"5APG-3","gr":"G2","gd":"محمد السعيدي","rl":"أب","ph":"0666012920","ar0":"فقرة","ar":"أقصوصة","fr0":"Mot avancé","fr":"Phrase (D.P)","ma0":"قسمة","ma":"قسمة","st":"متحكم كلياً","dg":1},{"id":"R212046944","n":"المكاوي ادم","lv":5,"cl":"5APG-3","gr":"G1","gd":"محمد المكاوي","rl":"أب","ph":"0670798824","ar0":"مبتدئ","ar":"كلمة","fr0":"Débutant","fr":"Lettre","ma0":"طرح","ma":"ضرب","st":"دعم مستعجل","dg":1},{"id":"R214002907","n":"الورضي بشرى","lv":5,"cl":"5APG-3","gr":"G2","gd":"بوقدم حبيبة","rl":"أم","ph":"0604278292","ar0":"فقرة","ar":"فقرة","fr0":"Mot avancé","fr":"Graph. Comp.","ma0":"جمع","ma":"ضرب","st":"دعم التثبيت","dg":1},{"id":"R210106579","n":"امجاهدي يوسف","lv":5,"cl":"5APG-3","gr":"G2","gd":"رشيد امجاهدي","rl":"أب","ph":"0613256588","ar0":"فقرة","ar":"فقرة","fr0":"Graph. Comp.","fr":"Graph. Comp.","ma0":"طرح","ma":"طرح","st":"دعم التثبيت","dg":1},{"id":"R227038787","n":"ايت وكريم فاطمة","lv":5,"cl":"5APG-3","gr":"G2","gd":"عمر ايت وكريم","rl":"أب","ph":"0671939680","ar0":"أقصوصة","ar":"أقصوصة","fr0":"Mot simple","fr":"Mot simple","ma0":"ضرب","ma":"قسمة","st":"دعم التثبيت","dg":1},{"id":"R213025402","n":"برك زياد","lv":5,"cl":"5APG-3","gr":"G1","gd":"محمد بيرك","rl":"أب","ph":"0668695319","ar0":"كلمة","ar":"كلمة","fr0":"Mot simple","fr":"Mot simple","ma0":"جمع","ma":"ضرب","st":"دعم مستعجل","dg":1},{"id":"R216101447","n":"بوحسين سليمان","lv":5,"cl":"5APG-3","gr":"G1","gd":"محمد بوحسين","rl":"أب","ph":"0610119373","ar0":"فقرة","ar":"فقرة","fr0":"Mot avancé","fr":"Mot simple","ma0":"جمع","ma":"ضرب","st":"دعم مستعجل","dg":1},{"id":"R215105526","n":"بوشكر عبد الرحمان","lv":5,"cl":"5APG-3","gr":"G1","gd":"الحبيب بوشكر","rl":"أب","ph":"0663034420","ar0":"كلمة","ar":"فقرة","fr0":"Débutant","fr":"Lettre","ma0":"طرح","ma":"طرح","st":"دعم مستعجل","dg":1},{"id":"R211134402","n":"بوعكرا فاطمة الزهراء","lv":5,"cl":"5APG-3","gr":"G2","gd":"ابراهيم بوعكرا","rl":"أب","ph":"0644293698","ar0":"فقرة","ar":"فقرة","fr0":"Graph. Comp.","fr":"Graph. Comp.","ma0":"جمع","ma":"ضرب","st":"دعم التثبيت","dg":1},{"id":"R216101440","n":"بوقشاب حسناء","lv":5,"cl":"5APG-3","gr":"G1","gd":"عبد الله بوقشاب","rl":"أب","ph":"0689553750","ar0":"كلمة","ar":"كلمة","fr0":"Lettre","fr":"Lettre","ma0":"رقمان","ma":"طرح","st":"دعم مستعجل","dg":1},{"id":"R222013273","n":"جودار بدر","lv":5,"cl":"5APG-3","gr":"G2","gd":"لحسن جودار","rl":"أب","ph":"0607052629","ar0":"فقرة","ar":"فقرة","fr0":"Mot simple","fr":"Mot simple","ma0":"ضرب","ma":"قسمة","st":"دعم التثبيت","dg":1},{"id":"R191038449","n":"زرتي أيمن","lv":5,"cl":"5APG-3","gr":"G1","gd":"ابراهيم زرتي","rl":"أب","ph":"0672647035","ar0":"مبتدئ","ar":"مبتدئ","fr0":"Débutant","fr":"Débutant","ma0":"جمع","ma":"جمع","st":"دعم مستعجل","dg":1},{"id":"R228013271","n":"زغوال خالد","lv":5,"cl":"5APG-3","gr":"G2","gd":"عبلا زغوال","rl":"أب","ph":"0699240530","ar0":"فقرة","ar":"أقصوصة","fr0":"Phrase (D.P)","fr":"Phrase (D.P)","ma0":"قسمة","ma":"قسمة","st":"متحكم كلياً","dg":1},{"id":"R224006703","n":"سليم أروى","lv":5,"cl":"5APG-3","gr":"G2","gd":"محمد سليم","rl":"أب","ph":"0684133124","ar0":"فقرة","ar":"أقصوصة","fr0":"Graph. Comp.","fr":"Phrase (D.P)","ma0":"ضرب","ma":"قسمة","st":"متحكم كلياً","dg":1},{"id":"R225050985","n":"شروق عمران","lv":5,"cl":"5APG-3","gr":"G1","gd":"سعيد شروق","rl":"أب","ph":"0667494179","ar0":"كلمة","ar":"كلمة","fr0":"Débutant","fr":"Mot avancé","ma0":"ضرب","ma":"قسمة","st":"دعم مستعجل","dg":1},{"id":"R226041910","n":"ضلف انور","lv":5,"cl":"5APG-3","gr":"G2","gd":"رضوان ضلف","rl":"أب","ph":"0655221447","ar0":"فقرة","ar":"فقرة","fr0":"Phrase (D.P)","fr":"Phrase (D.P)","ma0":"جمع","ma":"قسمة","st":"دعم التثبيت","dg":1},{"id":"R215059471","n":"عالم ريان","lv":5,"cl":"5APG-3","gr":"G2","gd":"محمد عالم","rl":"أب","ph":"06612067030643093000","ar0":"أقصوصة","ar":"أقصوصة","fr0":"Phrase (D.P)","fr":"Phrase (D.P)","ma0":"ضرب","ma":"قسمة","st":"متحكم كلياً","dg":1},{"id":"R225029886","n":"عالم هاجر","lv":5,"cl":"5APG-3","gr":"G2","gd":"محمد عالم","rl":"أب","ph":"0661206703","ar0":"فقرة","ar":"فقرة","fr0":"Mot avancé","fr":"Phrase (D.P)","ma0":"قسمة","ma":"قسمة","st":"دعم التثبيت","dg":1},{"id":"R216126405","n":"عباسي ياسين","lv":5,"cl":"5APG-3","gr":"G1","gd":"مصطفى عباسي","rl":"أب","ph":"0659072671","ar0":"كلمة","ar":"كلمة","fr0":"Mot avancé","fr":"Mot avancé","ma0":"رقمان","ma":"طرح","st":"دعم مستعجل","dg":1},{"id":"E212070168","n":"عبد الفتاح الفطامي","lv":5,"cl":"5APG-3","gr":"G1","gd":"الفطامي محمد","rl":"أب","ph":"0654790451","ar0":"كلمة","ar":"كلمة","fr0":"Lettre","fr":"Mot avancé","ma0":"ضرب","ma":"قسمة","st":"دعم مستعجل","dg":1},{"id":"R219042663","n":"عضايكي ايوب","lv":5,"cl":"5APG-3","gr":"G1","gd":"محمد عضايكي","rl":"أب","ph":"0618456787","ar0":"كلمة","ar":"كلمة","fr0":"Lettre","fr":"Mot simple","ma0":"جمع","ma":"طرح","st":"دعم مستعجل","dg":1},{"id":"R208057641","n":"كدو مروة","lv":5,"cl":"5APG-3","gr":"G2","gd":"الحسين كدو","rl":"أب","ph":"0673921618","ar0":"فقرة","ar":"فقرة","fr0":"Mot avancé","fr":"Graph. Comp.","ma0":"طرح","ma":"طرح","st":"دعم التثبيت","dg":1},{"id":"D222024901","n":"لكنافات اسماء","lv":5,"cl":"5APG-3","gr":"G1","gd":"محمد لكنفات","rl":"أب","ph":"0666772140","ar0":"أقصوصة","ar":"أقصوصة","fr0":"Mot simple","fr":"Mot avancé","ma0":"جمع","ma":"جمع","st":"دعم مستعجل","dg":1},{"id":"R215126359","n":"موما لجين","lv":5,"cl":"5APG-3","gr":"G2","gd":"سعيد موما","rl":"أب","ph":"0624473394","ar0":"أقصوصة","ar":"أقصوصة","fr0":"Mot simple","fr":"Mot avancé","ma0":"جمع","ma":"ضرب","st":"دعم التثبيت","dg":1},{"id":"R227013299","n":"هرواش سفيان","lv":5,"cl":"5APG-3","gr":"G2","gd":"حسن هرواش","rl":"أب","ph":"0611896889","ar0":"فقرة","ar":"فقرة","fr0":"Mot avancé","fr":"Phrase (D.P)","ma0":"ضرب","ma":"قسمة","st":"دعم التثبيت","dg":1},{"id":"R215128594","n":"وعزيز ادم","lv":5,"cl":"5APG-3","gr":"G1","gd":"لحسن وعزيز","rl":"أب","ph":"0615749924","ar0":"كلمة","ar":"فقرة","fr0":"Mot avancé","fr":"Mot avancé","ma0":"رقمان","ma":"جمع","st":"دعم مستعجل","dg":1},{"id":"R210106523","n":"ابطاش فردوس","lv":5,"cl":"5APG-4","gr":"G1","gd":"علي ابطاش","rl":"أب","ph":"","ar0":"فقرة","ar":"أقصوصة","fr0":"Phrase (D.P)","fr":"Phrase (D.P)","ma0":"رقمان","ma":"جمع","st":"دعم مستعجل","dg":1},{"id":"R229013301","n":"ابلعيد اسماعيل","lv":5,"cl":"5APG-4","gr":"G2","gd":"محفوظ ابلعيد","rl":"أب","ph":"0668420503","ar0":"فقرة","ar":"فقرة","fr0":"Mot avancé","fr":"Mot avancé","ma0":"ضرب","ma":"قسمة","st":"دعم التثبيت","dg":1},{"id":"R215133779","n":"ابلو هبة","lv":5,"cl":"5APG-4","gr":"G2","gd":"لحسن ابلوا","rl":"أب","ph":"0696189739","ar0":"أقصوصة","ar":"أقصوصة","fr0":"Mot simple","fr":"Mot simple","ma0":"جمع","ma":"ضرب","st":"دعم التثبيت","dg":1},{"id":"R224055266","n":"ابوفصيل جويرية","lv":5,"cl":"5APG-4","gr":"G1","gd":"مصطفى ابوفصيل","rl":"أب","ph":"0661397519","ar0":"كلمة","ar":"كلمة","fr0":"Lettre","fr":"Mot simple","ma0":"رقمان","ma":"طرح","st":"دعم مستعجل","dg":1},{"id":"R217100660","n":"اجراف زكرياء","lv":5,"cl":"5APG-4","gr":"G1","gd":"مولود اجراف","rl":"أب","ph":"0661369776","ar0":"كلمة","ar":"فقرة","fr0":"Débutant","fr":"Mot simple","ma0":"جمع","ma":"جمع","st":"دعم مستعجل","dg":1},{"id":"R218101435","n":"ارجدار سلمان","lv":5,"cl":"5APG-4","gr":"G2","gd":"عبد الرحيم ارجدار","rl":"أب","ph":"0666048380","ar0":"فقرة","ar":"فقرة","fr0":"Mot avancé","fr":"Mot avancé","ma0":"طرح","ma":"طرح","st":"دعم التثبيت","dg":1},{"id":"R221036318","n":"اعراب ياسر","lv":5,"cl":"5APG-4","gr":"G2","gd":"محمد اعراب","rl":"أب","ph":"0671321579","ar0":"أقصوصة","ar":"أقصوصة","fr0":"Mot avancé","fr":"Mot avancé","ma0":"طرح","ma":"ضرب","st":"دعم التثبيت","dg":1},{"id":"R216019284","n":"اكرد اميمة","lv":5,"cl":"5APG-4","gr":"G1","gd":"محمد اكرد","rl":"أب","ph":"0644471072","ar0":"حرف","ar":"حرف","fr0":"Lettre","fr":"Lettre","ma0":"رقمان","ma":"جمع","st":"دعم مستعجل","dg":1},{"id":"R222033337","n":"البركي فردوس","lv":5,"cl":"5APG-4","gr":"G2","gd":"عمر البركي","rl":"أب","ph":"0676191561","ar0":"أقصوصة","ar":"أقصوصة","fr0":"Mot avancé","fr":"Graph. Comp.","ma0":"ضرب","ma":"قسمة","st":"دعم التثبيت","dg":1},{"id":"R216019151","n":"التناني ادم","lv":5,"cl":"5APG-4","gr":"G2","gd":"الحسن التناني","rl":"أب","ph":"0627148318","ar0":"كلمة","ar":"فقرة","fr0":"Mot simple","fr":"Graph. Comp.","ma0":"طرح","ma":"قسمة","st":"دعم التثبيت","dg":1},{"id":"R222013294","n":"الزاكي نعمة","lv":5,"cl":"5APG-4","gr":"G1","gd":"سعيد الزاكي","rl":"أب","ph":"0661050356","ar0":"كلمة","ar":"فقرة","fr0":"Lettre","fr":"Mot simple","ma0":"جمع","ma":"جمع","st":"دعم مستعجل","dg":1},{"id":"R211102415","n":"الصالحي إلياس","lv":5,"cl":"5APG-4","gr":"G2","gd":"محمد الصالحي","rl":"أب","ph":"0626405823","ar0":"أقصوصة","ar":"أقصوصة","fr0":"Mot avancé","fr":"Phrase (D.P)","ma0":"قسمة","ma":"قسمة","st":"متحكم كلياً","dg":1},{"id":"R201069518","n":"العثماني ايمن","lv":5,"cl":"5APG-4","gr":"G2","gd":"اعدي العثماني","rl":"أب","ph":"0662753360","ar0":"فقرة","ar":"أقصوصة","fr0":"Mot simple","fr":"Phrase (D.P)","ma0":"طرح","ma":"قسمة","st":"متحكم كلياً","dg":1},{"id":"R219117342","n":"العلام وليد","lv":5,"cl":"5APG-4","gr":"G1","gd":"محمد العلام","rl":"أب","ph":"0666125586","ar0":"كلمة","ar":"فقرة","fr0":"Lettre","fr":"Mot simple","ma0":"جمع","ma":"طرح","st":"دعم مستعجل","dg":1},{"id":"R212117339","n":"المرابط الرياني اسماعيل","lv":5,"cl":"5APG-4","gr":"G1","gd":"عبد الله لمرابط الرياني","rl":"أب","ph":"0661913259","ar0":"حرف","ar":"كلمة","fr0":"Lettre","fr":"Lettre","ma0":"جمع","ma":"جمع","st":"دعم مستعجل","dg":1},{"id":"R210137910","n":"الوراث احمد","lv":5,"cl":"5APG-4","gr":"G2","gd":"حفيظ الورات","rl":"أب","ph":"0667091045","ar0":"فقرة","ar":"فقرة","fr0":"Mot avancé","fr":"Graph. Comp.","ma0":"ضرب","ma":"ضرب","st":"دعم التثبيت","dg":1},{"id":"R211025378","n":"ايت الناجيم أمين","lv":5,"cl":"5APG-4","gr":"G1","gd":"ابراهيم ايت الناجيم","rl":"أب","ph":"0637178142","ar0":"كلمة","ar":"فقرة","fr0":"Lettre","fr":"Mot simple","ma0":"رقمان","ma":"جمع","st":"دعم مستعجل","dg":1},{"id":"R227036436","n":"بالعربي ملاك","lv":5,"cl":"5APG-4","gr":"G2","gd":"المصطفى بالعربي","rl":"أب","ph":"0655558431","ar0":"أقصوصة","ar":"أقصوصة","fr0":"Phrase (D.P)","fr":"Phrase (D.P)","ma0":"ضرب","ma":"قسمة","st":"متحكم كلياً","dg":1},{"id":"R220038722","n":"بايروك مريم","lv":5,"cl":"5APG-4","gr":"G2","gd":"احمد بايروك","rl":"أب","ph":"0668113625","ar0":"فقرة","ar":"فقرة","fr0":"Mot avancé","fr":"Graph. Comp.","ma0":"ضرب","ma":"قسمة","st":"دعم التثبيت","dg":1},{"id":"R210105524","n":"بلبزار حفصة","lv":5,"cl":"5APG-4","gr":"G2","gd":"عبد العزيز بلبزار","rl":"أب","ph":"0666335671","ar0":"أقصوصة","ar":"أقصوصة","fr0":"Texte","fr":"Texte","ma0":"قسمة","ma":"قسمة","st":"متحكم كلياً","dg":1},{"id":"R214079702","n":"بلكومش محمد أيمن","lv":5,"cl":"5APG-4","gr":"G1","gd":"الحسين بلكومش","rl":"أب","ph":"0670760960","ar0":"كلمة","ar":"كلمة","fr0":"Lettre","fr":"Mot simple","ma0":"جمع","ma":"طرح","st":"دعم مستعجل","dg":1},{"id":"R210019182","n":"بندلاح ملاك","lv":5,"cl":"5APG-4","gr":"G2","gd":"ولي الأمر","rl":"ولي الأمر","ph":"","ar0":"كلمة","ar":"أقصوصة","fr0":"Mot avancé","fr":"Phrase (D.P)","ma0":"طرح","ma":"طرح","st":"دعم التثبيت","dg":1},{"id":"R218025584","n":"بنطاهر ياسين","lv":5,"cl":"5APG-4","gr":"G1","gd":"علي بنطاهر","rl":"أب","ph":"0666531119","ar0":"كلمة","ar":"فقرة","fr0":"Lettre","fr":"Mot simple","ma0":"ضرب","ma":"قسمة","st":"دعم مستعجل","dg":1},{"id":"R218105496","n":"بنطيفور اسية","lv":5,"cl":"5APG-4","gr":"G2","gd":"لحسن بنطيفور","rl":"أب","ph":"0607946155","ar0":"فقرة","ar":"أقصوصة","fr0":"Phrase (D.P)","fr":"Phrase (D.P)","ma0":"ضرب","ma":"قسمة","st":"متحكم كلياً","dg":1},{"id":"R216004450","n":"بوتشكت ملاك","lv":5,"cl":"5APG-4","gr":"G2","gd":"سفيان بوتشكت","rl":"أب","ph":"0649658836","ar0":"أقصوصة","ar":"أقصوصة","fr0":"Texte","fr":"Texte","ma0":"ضرب","ma":"ضرب","st":"دعم التثبيت","dg":1},{"id":"R227013280","n":"بولورد اسراء","lv":5,"cl":"5APG-4","gr":"G2","gd":"جمال بولورد","rl":"أب","ph":"0672900653","ar0":"فقرة","ar":"فقرة","fr0":"Mot simple","fr":"Mot avancé","ma0":"جمع","ma":"ضرب","st":"دعم التثبيت","dg":1},{"id":"R225013281","n":"تاجر محمد","lv":5,"cl":"5APG-4","gr":"G1","gd":"عبد الكبير تاجر","rl":"أب","ph":"0672970278","ar0":"فقرة","ar":"أقصوصة","fr0":"Mot simple","fr":"Mot avancé","ma0":"جمع","ma":"جمع","st":"دعم مستعجل","dg":1},{"id":"R207061255","n":"حسني لقمان","lv":5,"cl":"5APG-4","gr":"G1","gd":"لحسن حسني","rl":"أب","ph":"0662897268","ar0":"أقصوصة","ar":"أقصوصة","fr0":"Lettre","fr":"Mot simple","ma0":"جمع","ma":"طرح","st":"دعم مستعجل","dg":1},{"id":"R227013278","n":"خالد نبيل مسكين","lv":5,"cl":"5APG-4","gr":"G1","gd":"ابوزات تعربت","rl":"أم","ph":"0603562427","ar0":"فقرة","ar":"فقرة","fr0":"Débutant","fr":"Mot simple","ma0":"طرح","ma":"ضرب","st":"دعم مستعجل","dg":1},{"id":"R207076511","n":"دخوش محمد رضا","lv":5,"cl":"5APG-4","gr":"G1","gd":"حميد دخوش","rl":"أب","ph":"0662121747","ar0":"حرف","ar":"كلمة","fr0":"Mot simple","fr":"Mot simple","ma0":"جمع","ma":"ضرب","st":"دعم مستعجل","dg":1},{"id":"R208062118","n":"سطيح ياسر","lv":5,"cl":"5APG-4","gr":"G2","gd":"عبد الرزاق سطيح","rl":"أب","ph":"0666748791","ar0":"أقصوصة","ar":"أقصوصة","fr0":"Mot avancé","fr":"Phrase (D.P)","ma0":"طرح","ma":"ضرب","st":"دعم التثبيت","dg":1},{"id":"R227005399","n":"فارس لقمان","lv":5,"cl":"5APG-4","gr":"G1","gd":"محمد فارس","rl":"أب","ph":"0650377398","ar0":"فقرة","ar":"أقصوصة","fr0":"Mot simple","fr":"Mot simple","ma0":"جمع","ma":"ضرب","st":"دعم مستعجل","dg":1},{"id":"G226074217","n":"فديوش رقية","lv":5,"cl":"5APG-4","gr":"G2","gd":"ولي الأمر","rl":"أم","ph":"0664693560","ar0":"فقرة","ar":"فقرة","fr0":"Mot simple","fr":"Mot avancé","ma0":"ضرب","ma":"ضرب","st":"دعم التثبيت","dg":1},{"id":"J219003570","n":"كرزيف يوسف","lv":5,"cl":"5APG-4","gr":"G1","gd":"لطيفة ابو المعالي","rl":"أم","ph":"0706159128","ar0":"فقرة","ar":"فقرة","fr0":"Mot simple","fr":"Mot avancé","ma0":"رقمان","ma":"رقمان","st":"دعم مستعجل","dg":1},{"id":"R217025508","n":"مسلك الايام عمران","lv":5,"cl":"5APG-4","gr":"G2","gd":"خالد مسلك الايام","rl":"أب","ph":"0666787512","ar0":"فقرة","ar":"أقصوصة","fr0":"Mot simple","fr":"Mot simple","ma0":"جمع","ma":"قسمة","st":"دعم التثبيت","dg":1},{"id":"R216126363","n":"موما عبد الوهاب","lv":5,"cl":"5APG-4","gr":"G1","gd":"سعيد موما","rl":"أب","ph":"0624473394","ar0":"فقرة","ar":"فقرة","fr0":"Lettre","fr":"Mot simple","ma0":"جمع","ma":"طرح","st":"دعم مستعجل","dg":1},{"id":"R218133780","n":"ولعربي حسناء","lv":5,"cl":"5APG-4","gr":"G2","gd":"العربي ولعربي","rl":"أب","ph":"0653314289","ar0":"فقرة","ar":"أقصوصة","fr0":"Mot simple","fr":"Mot avancé","ma0":"طرح","ma":"ضرب","st":"دعم التثبيت","dg":1},{"id":"R211075987","n":"أفخار فاطمة الزهراء","lv":6,"cl":"6APG-1","gr":"G3","gd":"ولي الأمر","rl":"ولي الأمر","ph":"","ar0":"فقرة","ar":"فقرة","fr0":"Mot avancé","fr":"Mot avancé","ma0":"ضرب","ma":"ضرب","st":"دعم التثبيت","dg":0},{"id":"R210042645","n":"أوجيلال عمران","lv":6,"cl":"6APG-1","gr":"G3","gd":"مريم اوكسا","rl":"أم","ph":"0614264617","ar0":"فقرة","ar":"فقرة","fr0":"Mot avancé","fr":"Mot avancé","ma0":"ضرب","ma":"ضرب","st":"دعم التثبيت","dg":0},{"id":"R201075512","n":"ابريكم إسحاق","lv":6,"cl":"6APG-1","gr":"G3","gd":"يوسف ابريكم","rl":"أب","ph":"0652221447","ar0":"فقرة","ar":"فقرة","fr0":"Mot avancé","fr":"Mot avancé","ma0":"ضرب","ma":"ضرب","st":"دعم التثبيت","dg":0},{"id":"R218067966","n":"ابريكم يعقوب","lv":6,"cl":"6APG-1","gr":"G3","gd":"يوسف ابريكم","rl":"أب","ph":"0661459983","ar0":"فقرة","ar":"فقرة","fr0":"Mot avancé","fr":"Mot avancé","ma0":"ضرب","ma":"ضرب","st":"دعم التثبيت","dg":0},{"id":"R186041280","n":"ادحماد عائشة","lv":6,"cl":"6APG-1","gr":"G3","gd":"محمد اد حماد","rl":"أب","ph":"0643352371","ar0":"فقرة","ar":"فقرة","fr0":"Mot avancé","fr":"Mot avancé","ma0":"ضرب","ma":"ضرب","st":"دعم التثبيت","dg":0},{"id":"R213093815","n":"اقبور ياسر","lv":6,"cl":"6APG-1","gr":"G3","gd":"رشيد اقبور","rl":"أب","ph":"0602112707","ar0":"فقرة","ar":"فقرة","fr0":"Mot avancé","fr":"Mot avancé","ma0":"ضرب","ma":"ضرب","st":"دعم التثبيت","dg":0},{"id":"R196060580","n":"البهات محمد","lv":6,"cl":"6APG-1","gr":"G3","gd":"عبد المجيد البهات","rl":"أب","ph":"0668220742","ar0":"فقرة","ar":"فقرة","fr0":"Mot avancé","fr":"Mot avancé","ma0":"ضرب","ma":"ضرب","st":"دعم التثبيت","dg":0},{"id":"R211025400","n":"الراحل محمد","lv":6,"cl":"6APG-1","gr":"G3","gd":"عثمان الراحل","rl":"أب","ph":"0694999168","ar0":"فقرة","ar":"فقرة","fr0":"Mot avancé","fr":"Mot avancé","ma0":"ضرب","ma":"ضرب","st":"دعم التثبيت","dg":0},{"id":"R219081362","n":"القاضي محمد","lv":6,"cl":"6APG-1","gr":"G3","gd":"الحسين القاضي","rl":"أب","ph":"0667458872","ar0":"فقرة","ar":"فقرة","fr0":"Mot avancé","fr":"Mot avancé","ma0":"ضرب","ma":"ضرب","st":"دعم التثبيت","dg":0},{"id":"G210087079","n":"القوقجي أكرام","lv":6,"cl":"6APG-1","gr":"G3","gd":"عبد الكريم القوقجي","rl":"أب","ph":"0672615901","ar0":"فقرة","ar":"فقرة","fr0":"Mot avancé","fr":"Mot avancé","ma0":"ضرب","ma":"ضرب","st":"دعم التثبيت","dg":0},{"id":"R210054264","n":"المسفاوي خديجة","lv":6,"cl":"6APG-1","gr":"G3","gd":"عبد اللطيف بالمسفاوي","rl":"أب","ph":"0617039901","ar0":"فقرة","ar":"فقرة","fr0":"Mot avancé","fr":"Mot avancé","ma0":"ضرب","ma":"ضرب","st":"دعم التثبيت","dg":0},{"id":"R207028302","n":"الهمزي محمد","lv":6,"cl":"6APG-1","gr":"G3","gd":"احمد الهمزي","rl":"أب","ph":"0602385779","ar0":"فقرة","ar":"فقرة","fr0":"Mot avancé","fr":"Mot avancé","ma0":"ضرب","ma":"ضرب","st":"دعم التثبيت","dg":0},{"id":"R212025599","n":"امحزي انصاف","lv":6,"cl":"6APG-1","gr":"G3","gd":"جمال امحزي","rl":"أب","ph":"0675151337","ar0":"فقرة","ar":"فقرة","fr0":"Mot avancé","fr":"Mot avancé","ma0":"ضرب","ma":"ضرب","st":"دعم التثبيت","dg":0},{"id":"R200072646","n":"امسفع بدر الدين","lv":6,"cl":"6APG-1","gr":"G3","gd":"طيب أمسفع","rl":"أب","ph":"0634978754","ar0":"فقرة","ar":"فقرة","fr0":"Mot avancé","fr":"Mot avancé","ma0":"ضرب","ma":"ضرب","st":"دعم التثبيت","dg":0},{"id":"R193056225","n":"اوتدرارين عمران","lv":6,"cl":"6APG-1","gr":"G3","gd":"اسماعيل اوتدرارين","rl":"أب","ph":"0668439293","ar0":"فقرة","ar":"فقرة","fr0":"Mot avancé","fr":"Mot avancé","ma0":"ضرب","ma":"ضرب","st":"دعم التثبيت","dg":0},{"id":"R205059477","n":"ايت عبو محمد","lv":6,"cl":"6APG-1","gr":"G3","gd":"عبد الرحيم ايت عبو","rl":"أب","ph":"0619278999","ar0":"فقرة","ar":"فقرة","fr0":"Mot avancé","fr":"Mot avancé","ma0":"ضرب","ma":"ضرب","st":"دعم التثبيت","dg":0},{"id":"R197065867","n":"ايت كوزال عماد","lv":6,"cl":"6APG-1","gr":"G3","gd":"ولي الأمر","rl":"أب","ph":"","ar0":"فقرة","ar":"فقرة","fr0":"Mot avancé","fr":"Mot avancé","ma0":"ضرب","ma":"ضرب","st":"دعم التثبيت","dg":0},{"id":"R201073215","n":"بلغدش زينب","lv":6,"cl":"6APG-1","gr":"G3","gd":"نجيم بلغدش","rl":"أب","ph":"0655221414","ar0":"فقرة","ar":"فقرة","fr0":"Mot avancé","fr":"Mot avancé","ma0":"ضرب","ma":"ضرب","st":"دعم التثبيت","dg":0},{"id":"R216043439","n":"بوخرص حنان","lv":6,"cl":"6APG-1","gr":"G3","gd":"الحسين بوخرص","rl":"أب","ph":"0691171879","ar0":"فقرة","ar":"فقرة","fr0":"Mot avancé","fr":"Mot avancé","ma0":"ضرب","ma":"ضرب","st":"دعم التثبيت","dg":0},{"id":"R217043544","n":"بولدام سعد الدين","lv":6,"cl":"6APG-1","gr":"G3","gd":"الطاهر بولدام","rl":"أب","ph":"0658233914","ar0":"فقرة","ar":"فقرة","fr0":"Mot avancé","fr":"Mot avancé","ma0":"ضرب","ma":"ضرب","st":"دعم التثبيت","dg":0},{"id":"R215060877","n":"بولصضال عبد الله","lv":6,"cl":"6APG-1","gr":"G3","gd":"عبدالرزاق بولصضال","rl":"أب","ph":"0618622238","ar0":"فقرة","ar":"فقرة","fr0":"Mot avancé","fr":"Mot avancé","ma0":"ضرب","ma":"ضرب","st":"دعم التثبيت","dg":0},{"id":"K219011511","n":"بويدة ريان","lv":6,"cl":"6APG-1","gr":"G3","gd":"علي بويدة","rl":"أب","ph":"0681270056","ar0":"فقرة","ar":"فقرة","fr0":"Mot avancé","fr":"Mot avancé","ma0":"ضرب","ma":"ضرب","st":"دعم التثبيت","dg":0},{"id":"R219019395","n":"حبوتوتو ايوب","lv":6,"cl":"6APG-1","gr":"G3","gd":"ابراهيم حبوتوت","rl":"أب","ph":"0719024720","ar0":"فقرة","ar":"فقرة","fr0":"Mot avancé","fr":"Mot avancé","ma0":"ضرب","ma":"ضرب","st":"دعم التثبيت","dg":0},{"id":"R200064350","n":"حبيبي فاطمة الزهراء","lv":6,"cl":"6APG-1","gr":"G3","gd":"الحسن حبيبي","rl":"أب","ph":"0666651350","ar0":"فقرة","ar":"فقرة","fr0":"Mot avancé","fr":"Mot avancé","ma0":"ضرب","ma":"ضرب","st":"دعم التثبيت","dg":0},{"id":"R210072990","n":"زربان سارة","lv":6,"cl":"6APG-1","gr":"G3","gd":"حسنة زهودي","rl":"أم","ph":"0661264780","ar0":"فقرة","ar":"فقرة","fr0":"Mot avancé","fr":"Mot avancé","ma0":"ضرب","ma":"ضرب","st":"دعم التثبيت","dg":0},{"id":"R213071274","n":"شاكر عمرو","lv":6,"cl":"6APG-1","gr":"G3","gd":"عبد الهادي شاكر","rl":"أب","ph":"0626165558","ar0":"فقرة","ar":"فقرة","fr0":"Mot avancé","fr":"Mot avancé","ma0":"ضرب","ma":"ضرب","st":"دعم التثبيت","dg":0},{"id":"R172025561","n":"غلال ياسر","lv":6,"cl":"6APG-1","gr":"G3","gd":"عبد الرحمان غلال","rl":"أب","ph":"0663547887","ar0":"فقرة","ar":"فقرة","fr0":"Mot avancé","fr":"Mot avancé","ma0":"ضرب","ma":"ضرب","st":"دعم التثبيت","dg":0},{"id":"R210019242","n":"كردون ايمان","lv":6,"cl":"6APG-1","gr":"G3","gd":"سعيد كردون","rl":"أب","ph":"0661655163","ar0":"فقرة","ar":"فقرة","fr0":"Mot avancé","fr":"Mot avancé","ma0":"ضرب","ma":"ضرب","st":"دعم التثبيت","dg":0},{"id":"R217052594","n":"كوبلا هاجر","lv":6,"cl":"6APG-1","gr":"G3","gd":"محمد بوكبير","rl":"وصي","ph":"0668326282","ar0":"فقرة","ar":"فقرة","fr0":"Mot avancé","fr":"Mot avancé","ma0":"ضرب","ma":"ضرب","st":"دعم التثبيت","dg":0},{"id":"J218005984","n":"لعرباص مريم","lv":6,"cl":"6APG-1","gr":"G3","gd":"حفيظة هيكا","rl":"أم","ph":"0717690324","ar0":"فقرة","ar":"فقرة","fr0":"Mot avancé","fr":"Mot avancé","ma0":"ضرب","ma":"ضرب","st":"دعم التثبيت","dg":0},{"id":"R210090078","n":"متوكل مريم","lv":6,"cl":"6APG-1","gr":"G3","gd":"سعيد متوكل","rl":"أب","ph":"0614552994","ar0":"فقرة","ar":"فقرة","fr0":"Mot avancé","fr":"Mot avancé","ma0":"ضرب","ma":"ضرب","st":"دعم التثبيت","dg":0},{"id":"R217060807","n":"مفدي خديجة","lv":6,"cl":"6APG-1","gr":"G3","gd":"عبد الرحيم مفدي","rl":"أب","ph":"0677239110","ar0":"فقرة","ar":"فقرة","fr0":"Mot avancé","fr":"Mot avancé","ma0":"ضرب","ma":"ضرب","st":"دعم التثبيت","dg":0},{"id":"R210023093","n":"نيزي ايوب","lv":6,"cl":"6APG-1","gr":"G3","gd":"حسن نيزي","rl":"أب","ph":"0671915573","ar0":"فقرة","ar":"فقرة","fr0":"Mot avancé","fr":"Mot avancé","ma0":"ضرب","ma":"ضرب","st":"دعم التثبيت","dg":0},{"id":"R206061254","n":"ياسين آسية","lv":6,"cl":"6APG-1","gr":"G3","gd":"حميد ياسين","rl":"أب","ph":"0661312474","ar0":"فقرة","ar":"فقرة","fr0":"Mot avancé","fr":"Mot avancé","ma0":"ضرب","ma":"ضرب","st":"دعم التثبيت","dg":0},{"id":"R215055814","n":"أجبلي يوسف","lv":6,"cl":"6APG-2","gr":"G3","gd":"الحسن أجبلي","rl":"أب","ph":"0672758036","ar0":"فقرة","ar":"فقرة","fr0":"Mot avancé","fr":"Mot avancé","ma0":"ضرب","ma":"ضرب","st":"دعم التثبيت","dg":0},{"id":"R211066338","n":"ابراهيمي اية","lv":6,"cl":"6APG-2","gr":"G3","gd":"نعيمة ابعيرة","rl":"أم","ph":"0609996546","ar0":"فقرة","ar":"فقرة","fr0":"Mot avancé","fr":"Mot avancé","ma0":"ضرب","ma":"ضرب","st":"دعم التثبيت","dg":0},{"id":"R217022033","n":"ابلا سعيد","lv":6,"cl":"6APG-2","gr":"G3","gd":"احمد ابلا","rl":"أب","ph":"0660354309","ar0":"فقرة","ar":"فقرة","fr0":"Mot avancé","fr":"Mot avancé","ma0":"ضرب","ma":"ضرب","st":"دعم التثبيت","dg":0},{"id":"R214025545","n":"ادرامي عبد الرحيم","lv":6,"cl":"6APG-2","gr":"G3","gd":"محمد ادرامي","rl":"أب","ph":"0661728527","ar0":"فقرة","ar":"فقرة","fr0":"Mot avancé","fr":"Mot avancé","ma0":"ضرب","ma":"ضرب","st":"دعم التثبيت","dg":0},{"id":"R213081361","n":"اعريض خديجة","lv":6,"cl":"6APG-2","gr":"G3","gd":"ابراهيم اعريض","rl":"أب","ph":"0642507248","ar0":"فقرة","ar":"فقرة","fr0":"Mot avancé","fr":"Mot avancé","ma0":"ضرب","ma":"ضرب","st":"دعم التثبيت","dg":0},{"id":"R213043593","n":"اكزو ريان","lv":6,"cl":"6APG-2","gr":"G3","gd":"مصطفى اكزو","rl":"أب","ph":"0668054025","ar0":"فقرة","ar":"فقرة","fr0":"Mot avancé","fr":"Mot avancé","ma0":"ضرب","ma":"ضرب","st":"دعم التثبيت","dg":0},{"id":"R193061496","n":"اكمكم محمد فراس","lv":6,"cl":"6APG-2","gr":"G3","gd":"اكمكم مراد","rl":"أب","ph":"0652927793","ar0":"فقرة","ar":"فقرة","fr0":"Mot avancé","fr":"Mot avancé","ma0":"ضرب","ma":"ضرب","st":"دعم التثبيت","dg":0},{"id":"R211046051","n":"التفي الياس","lv":6,"cl":"6APG-2","gr":"G3","gd":"المحجوب التفي","rl":"أب","ph":"0618218181","ar0":"فقرة","ar":"فقرة","fr0":"Mot avancé","fr":"Mot avancé","ma0":"ضرب","ma":"ضرب","st":"دعم التثبيت","dg":0},{"id":"R193059260","n":"الحفيظ ياسمين","lv":6,"cl":"6APG-2","gr":"G3","gd":"عثمان الحفيظ","rl":"أب","ph":"0655211441","ar0":"فقرة","ar":"فقرة","fr0":"Mot avancé","fr":"Mot avancé","ma0":"ضرب","ma":"ضرب","st":"دعم التثبيت","dg":0},{"id":"R219072036","n":"الخلفي ايوب","lv":6,"cl":"6APG-2","gr":"G3","gd":"فؤاد الخلفي","rl":"أب","ph":"0668586224","ar0":"فقرة","ar":"فقرة","fr0":"Mot avancé","fr":"Mot avancé","ma0":"ضرب","ma":"ضرب","st":"دعم التثبيت","dg":0},{"id":"R210046939","n":"السولمي سليمان","lv":6,"cl":"6APG-2","gr":"G3","gd":"محمد السولمي","rl":"أب","ph":"0662270294","ar0":"فقرة","ar":"فقرة","fr0":"Mot avancé","fr":"Mot avancé","ma0":"ضرب","ma":"ضرب","st":"دعم التثبيت","dg":0},{"id":"R215042642","n":"الصبار اناس","lv":6,"cl":"6APG-2","gr":"G3","gd":"عبد العاطي الصبار","rl":"أب","ph":"0672943498","ar0":"فقرة","ar":"فقرة","fr0":"Mot avancé","fr":"Mot avancé","ma0":"ضرب","ma":"ضرب","st":"دعم التثبيت","dg":0},{"id":"R208066125","n":"الغزالي سيرين","lv":6,"cl":"6APG-2","gr":"G3","gd":"البشير الغزالي","rl":"أب","ph":"0662674011","ar0":"فقرة","ar":"فقرة","fr0":"Mot avancé","fr":"Mot avancé","ma0":"ضرب","ma":"ضرب","st":"دعم التثبيت","dg":0},{"id":"R207028303","n":"المسافر سعد","lv":6,"cl":"6APG-2","gr":"G3","gd":"مصطفى المسافر","rl":"أب","ph":"0628429839","ar0":"فقرة","ar":"فقرة","fr0":"Mot avancé","fr":"Mot avancé","ma0":"ضرب","ma":"ضرب","st":"دعم التثبيت","dg":0},{"id":"R216056402","n":"الهداجي آية","lv":6,"cl":"6APG-2","gr":"G3","gd":"رشيد الهداجي","rl":"أب","ph":"0654087930","ar0":"فقرة","ar":"فقرة","fr0":"Mot avancé","fr":"Mot avancé","ma0":"ضرب","ma":"ضرب","st":"دعم التثبيت","dg":0},{"id":"R214070205","n":"امحزي وسيم","lv":6,"cl":"6APG-2","gr":"G3","gd":"صالح امحزي","rl":"أب","ph":"0659797016","ar0":"فقرة","ar":"فقرة","fr0":"Mot avancé","fr":"Mot avancé","ma0":"ضرب","ma":"ضرب","st":"دعم التثبيت","dg":0},{"id":"R216046572","n":"اهرو آية","lv":6,"cl":"6APG-2","gr":"G3","gd":"جمال أهرو","rl":"أب","ph":"0669042324","ar0":"فقرة","ar":"فقرة","fr0":"Mot avancé","fr":"Mot avancé","ma0":"ضرب","ma":"ضرب","st":"دعم التثبيت","dg":0},{"id":"G210036508","n":"ايت القائد يحيى","lv":6,"cl":"6APG-2","gr":"G3","gd":"سفيان ايت القائد","rl":"أب","ph":"0670577521","ar0":"فقرة","ar":"فقرة","fr0":"Mot avancé","fr":"Mot avancé","ma0":"ضرب","ma":"ضرب","st":"دعم التثبيت","dg":0},{"id":"R213093344","n":"ايت بها الياس","lv":6,"cl":"6APG-2","gr":"G3","gd":"احمد ايت بها","rl":"أب","ph":"066124587","ar0":"فقرة","ar":"فقرة","fr0":"Mot avancé","fr":"Mot avancé","ma0":"ضرب","ma":"ضرب","st":"دعم التثبيت","dg":0},{"id":"R212059733","n":"بقاس زكرياء","lv":6,"cl":"6APG-2","gr":"G3","gd":"محمد بقاس","rl":"أب","ph":"0712606835","ar0":"فقرة","ar":"فقرة","fr0":"Mot avancé","fr":"Mot avancé","ma0":"ضرب","ma":"ضرب","st":"دعم التثبيت","dg":0},{"id":"R214074292","n":"بنوح سلمى","lv":6,"cl":"6APG-2","gr":"G3","gd":"الحسن بنوح","rl":"أب","ph":"0654677026","ar0":"فقرة","ar":"فقرة","fr0":"Mot avancé","fr":"Mot avancé","ma0":"ضرب","ma":"ضرب","st":"دعم التثبيت","dg":0},{"id":"R217036919","n":"بوشويط يسرى","lv":6,"cl":"6APG-2","gr":"G3","gd":"بوشويط BOUCHOUIT","rl":"أب","ph":"0602383694","ar0":"فقرة","ar":"فقرة","fr0":"Mot avancé","fr":"Mot avancé","ma0":"ضرب","ma":"ضرب","st":"دعم التثبيت","dg":0},{"id":"R217027644","n":"بوعطير ادم","lv":6,"cl":"6APG-2","gr":"G3","gd":"رشيد بوعطير","rl":"أب","ph":"0671209356","ar0":"فقرة","ar":"فقرة","fr0":"Mot avancé","fr":"Mot avancé","ma0":"ضرب","ma":"ضرب","st":"دعم التثبيت","dg":0},{"id":"R215017871","n":"تغنات يوسف","lv":6,"cl":"6APG-2","gr":"G3","gd":"علي تغنات","rl":"أب","ph":"0668396298","ar0":"فقرة","ar":"فقرة","fr0":"Mot avancé","fr":"Mot avancé","ma0":"ضرب","ma":"ضرب","st":"دعم التثبيت","dg":0},{"id":"R216025614","n":"ديتان حمزة","lv":6,"cl":"6APG-2","gr":"G3","gd":"مبارك ديتان","rl":"أب","ph":"0667239482","ar0":"فقرة","ar":"فقرة","fr0":"Mot avancé","fr":"Mot avancé","ma0":"ضرب","ma":"ضرب","st":"دعم التثبيت","dg":0},{"id":"R210046945","n":"زغران كريمة","lv":6,"cl":"6APG-2","gr":"G3","gd":"عمر زغران","rl":"أب","ph":"0680246243","ar0":"فقرة","ar":"فقرة","fr0":"Mot avancé","fr":"Mot avancé","ma0":"ضرب","ma":"ضرب","st":"دعم التثبيت","dg":0},{"id":"R203067730","n":"قرشاوي اسماء","lv":6,"cl":"6APG-2","gr":"G3","gd":"رضوان قرشاوي","rl":"أب","ph":"0622936307","ar0":"فقرة","ar":"فقرة","fr0":"Mot avancé","fr":"Mot avancé","ma0":"ضرب","ma":"ضرب","st":"دعم التثبيت","dg":0},{"id":"F197167544","n":"لمفقه سارة","lv":6,"cl":"6APG-2","gr":"G3","gd":"خديجة نصيري","rl":"أم","ph":"0709003034","ar0":"فقرة","ar":"فقرة","fr0":"Mot avancé","fr":"Mot avancé","ma0":"ضرب","ma":"ضرب","st":"دعم التثبيت","dg":0},{"id":"R219044635","n":"مرخيس خديجة","lv":6,"cl":"6APG-2","gr":"G3","gd":"رشيد مرخيس","rl":"أب","ph":"0672503659","ar0":"فقرة","ar":"فقرة","fr0":"Mot avancé","fr":"Mot avancé","ma0":"ضرب","ma":"ضرب","st":"دعم التثبيت","dg":0},{"id":"R200028313","n":"مكراط صوفيا","lv":6,"cl":"6APG-2","gr":"G3","gd":"عزيز مكراط","rl":"أب","ph":"0630617149","ar0":"فقرة","ar":"فقرة","fr0":"Mot avancé","fr":"Mot avancé","ma0":"ضرب","ma":"ضرب","st":"دعم التثبيت","dg":0},{"id":"R214043740","n":"منضلي امينة","lv":6,"cl":"6APG-2","gr":"G3","gd":"عبد الرحمان منضلي","rl":"أب","ph":"0652716437","ar0":"فقرة","ar":"فقرة","fr0":"Mot avancé","fr":"Mot avancé","ma0":"ضرب","ma":"ضرب","st":"دعم التثبيت","dg":0},{"id":"R212065961","n":"موميد اسماء","lv":6,"cl":"6APG-2","gr":"G3","gd":"رشيد موميد","rl":"أب","ph":"0666662326","ar0":"فقرة","ar":"فقرة","fr0":"Mot avancé","fr":"Mot avancé","ma0":"ضرب","ma":"ضرب","st":"دعم التثبيت","dg":0},{"id":"R216083946","n":"وحمان إسراء","lv":6,"cl":"6APG-2","gr":"G3","gd":"سعيد وحمان","rl":"أب","ph":"0690850190","ar0":"فقرة","ar":"فقرة","fr0":"Mot avancé","fr":"Mot avancé","ma0":"ضرب","ma":"ضرب","st":"دعم التثبيت","dg":0},{"id":"R217042581","n":"وزمان يوسف","lv":6,"cl":"6APG-2","gr":"G3","gd":"عبد لله وزمان","rl":"أب","ph":"0613314521","ar0":"فقرة","ar":"فقرة","fr0":"Mot avancé","fr":"Mot avancé","ma0":"ضرب","ma":"ضرب","st":"دعم التثبيت","dg":0},{"id":"R218025641","n":"ابورحيم كوثر","lv":6,"cl":"6APG-3","gr":"G3","gd":"ابراهيم ابورحيم","rl":"أب","ph":"0615995669","ar0":"فقرة","ar":"فقرة","fr0":"Mot avancé","fr":"Mot avancé","ma0":"ضرب","ma":"ضرب","st":"دعم التثبيت","dg":0},{"id":"R210047775","n":"ابيضار آدم","lv":6,"cl":"6APG-3","gr":"G3","gd":"رشيد ابيضار","rl":"أب","ph":"0637098163","ar0":"فقرة","ar":"فقرة","fr0":"Mot avancé","fr":"Mot avancé","ma0":"ضرب","ma":"ضرب","st":"دعم التثبيت","dg":0},{"id":"R210077956","n":"ابيل هبة","lv":6,"cl":"6APG-3","gr":"G3","gd":"احمد ابيل","rl":"أب","ph":"0668154999","ar0":"فقرة","ar":"فقرة","fr0":"Mot avancé","fr":"Mot avancé","ma0":"ضرب","ma":"ضرب","st":"دعم التثبيت","dg":0},{"id":"R218041789","n":"اجراف يحيى","lv":6,"cl":"6APG-3","gr":"G3","gd":"مليد اجراف","rl":"أب","ph":"0661369776","ar0":"فقرة","ar":"فقرة","fr0":"Mot avancé","fr":"Mot avancé","ma0":"ضرب","ma":"ضرب","st":"دعم التثبيت","dg":0},{"id":"R218043437","n":"ادمنكة سارة","lv":6,"cl":"6APG-3","gr":"G3","gd":"اد منكة علي","rl":"أب","ph":"0629326607","ar0":"فقرة","ar":"فقرة","fr0":"Mot avancé","fr":"Mot avancé","ma0":"ضرب","ma":"ضرب","st":"دعم التثبيت","dg":0},{"id":"R204053171","n":"افقير هبة","lv":6,"cl":"6APG-3","gr":"G3","gd":"سميرة المساوي","rl":"أم","ph":"0639099517","ar0":"فقرة","ar":"فقرة","fr0":"Mot avancé","fr":"Mot avancé","ma0":"ضرب","ma":"ضرب","st":"دعم التثبيت","dg":0},{"id":"R218043835","n":"اكرار ليلى","lv":6,"cl":"6APG-3","gr":"G3","gd":"الحسان اكرار","rl":"أب","ph":"0668042102","ar0":"فقرة","ar":"فقرة","fr0":"Mot avancé","fr":"Mot avancé","ma0":"ضرب","ma":"ضرب","st":"دعم التثبيت","dg":0},{"id":"R214025754","n":"الادريسي محمد","lv":6,"cl":"6APG-3","gr":"G3","gd":"مولاي رشيد الادريسي","rl":"أب","ph":"0666273365","ar0":"فقرة","ar":"فقرة","fr0":"Mot avancé","fr":"Mot avancé","ma0":"ضرب","ma":"ضرب","st":"دعم التثبيت","dg":0},{"id":"R218068612","n":"الحميري عمران","lv":6,"cl":"6APG-3","gr":"G3","gd":"عبد الرحيم الحميري","rl":"أب","ph":"0762496209","ar0":"فقرة","ar":"فقرة","fr0":"Mot avancé","fr":"Mot avancé","ma0":"ضرب","ma":"ضرب","st":"دعم التثبيت","dg":0},{"id":"R207047808","n":"الشطيني ملاك","lv":6,"cl":"6APG-3","gr":"G3","gd":"عبد الله الشطيني","rl":"أب","ph":"0653042259","ar0":"فقرة","ar":"فقرة","fr0":"Mot avancé","fr":"Mot avancé","ma0":"ضرب","ma":"ضرب","st":"دعم التثبيت","dg":0},{"id":"R216052915","n":"الصبابحي ياسمين","lv":6,"cl":"6APG-3","gr":"G3","gd":"مصطفى الصبابحي","rl":"أب","ph":"","ar0":"فقرة","ar":"فقرة","fr0":"Mot avancé","fr":"Mot avancé","ma0":"ضرب","ma":"ضرب","st":"دعم التثبيت","dg":0},{"id":"F199195723","n":"الطيفور يوسف","lv":6,"cl":"6APG-3","gr":"G3","gd":"عائشة اخرفي","rl":"أم","ph":"0670100425","ar0":"فقرة","ar":"فقرة","fr0":"Mot avancé","fr":"Mot avancé","ma0":"ضرب","ma":"ضرب","st":"دعم التثبيت","dg":0},{"id":"G213089497","n":"العنساوي ياسين","lv":6,"cl":"6APG-3","gr":"G3","gd":"خديجة الكامل","rl":"أم","ph":"0673831684","ar0":"فقرة","ar":"فقرة","fr0":"Mot avancé","fr":"Mot avancé","ma0":"ضرب","ma":"ضرب","st":"دعم التثبيت","dg":0},{"id":"R211018099","n":"الكميلي صهيب","lv":6,"cl":"6APG-3","gr":"G3","gd":"جمال الدين الكميلي","rl":"أب","ph":"0667600616","ar0":"فقرة","ar":"فقرة","fr0":"Mot avancé","fr":"Mot avancé","ma0":"ضرب","ma":"ضرب","st":"دعم التثبيت","dg":0},{"id":"R212004397","n":"المدن سارة","lv":6,"cl":"6APG-3","gr":"G3","gd":"الحسين LEMOUDDEN","rl":"أب","ph":"0661899804","ar0":"فقرة","ar":"فقرة","fr0":"Mot avancé","fr":"Mot avancé","ma0":"ضرب","ma":"ضرب","st":"دعم التثبيت","dg":0},{"id":"R210078582","n":"المشروح مريم","lv":6,"cl":"6APG-3","gr":"G3","gd":"محمد المشروح","rl":"أب","ph":"0613772447","ar0":"فقرة","ar":"فقرة","fr0":"Mot avancé","fr":"Mot avancé","ma0":"ضرب","ma":"ضرب","st":"دعم التثبيت","dg":0},{"id":"R219054265","n":"الهوتة عمران","lv":6,"cl":"6APG-3","gr":"G3","gd":"عبد الكريم الهوتة","rl":"أب","ph":"0654776180","ar0":"فقرة","ar":"فقرة","fr0":"Mot avancé","fr":"Mot avancé","ma0":"ضرب","ma":"ضرب","st":"دعم التثبيت","dg":0},{"id":"R213019288","n":"الورتناني هبة","lv":6,"cl":"6APG-3","gr":"G3","gd":"محمد الورتناني","rl":"أب","ph":"0606164361","ar0":"فقرة","ar":"فقرة","fr0":"Mot avancé","fr":"Mot avancé","ma0":"ضرب","ma":"ضرب","st":"دعم التثبيت","dg":0},{"id":"R216042621","n":"اولواد زينب","lv":6,"cl":"6APG-3","gr":"G3","gd":"زكرياء اولواد","rl":"أب","ph":"0624702410","ar0":"فقرة","ar":"فقرة","fr0":"Mot avancé","fr":"Mot avancé","ma0":"ضرب","ma":"ضرب","st":"دعم التثبيت","dg":0},{"id":"R217040991","n":"ايت احمد الياس","lv":6,"cl":"6APG-3","gr":"G3","gd":"الحسن ايت احمد","rl":"أب","ph":"0676264557","ar0":"فقرة","ar":"فقرة","fr0":"Mot avancé","fr":"Mot avancé","ma0":"ضرب","ma":"ضرب","st":"دعم التثبيت","dg":0},{"id":"R217054348","n":"ايت الطاهر حمزة","lv":6,"cl":"6APG-3","gr":"G3","gd":"المصطفى ايت الطالب","rl":"أب","ph":"0653333861","ar0":"فقرة","ar":"فقرة","fr0":"Mot avancé","fr":"Mot avancé","ma0":"ضرب","ma":"ضرب","st":"دعم التثبيت","dg":0},{"id":"R213025585","n":"بارا ريان","lv":6,"cl":"6APG-3","gr":"G3","gd":"حسن بارا","rl":"أب","ph":"0637089866","ar0":"فقرة","ar":"فقرة","fr0":"Mot avancé","fr":"Mot avancé","ma0":"ضرب","ma":"ضرب","st":"دعم التثبيت","dg":0},{"id":"R212042610","n":"بلعريبي وسيم","lv":6,"cl":"6APG-3","gr":"G3","gd":"الطاهر بلعريبي","rl":"أب","ph":"0666940502","ar0":"فقرة","ar":"فقرة","fr0":"Mot avancé","fr":"Mot avancé","ma0":"ضرب","ma":"ضرب","st":"دعم التثبيت","dg":0},{"id":"R217043739","n":"بن المعلم يونس","lv":6,"cl":"6APG-3","gr":"G3","gd":"الطيب بن المعلم","rl":"أب","ph":"0671321437","ar0":"فقرة","ar":"فقرة","fr0":"Mot avancé","fr":"Mot avancé","ma0":"ضرب","ma":"ضرب","st":"دعم التثبيت","dg":0},{"id":"R211046949","n":"بنسعيد سارة","lv":6,"cl":"6APG-3","gr":"G3","gd":"عبد العزيز بنسعيد","rl":"أب","ph":"0632676456","ar0":"فقرة","ar":"فقرة","fr0":"Mot avancé","fr":"Mot avancé","ma0":"ضرب","ma":"ضرب","st":"دعم التثبيت","dg":0},{"id":"R219005501","n":"رياض ابتسام","lv":6,"cl":"6APG-3","gr":"G3","gd":"حمزة رياض","rl":"أب","ph":"06002233908","ar0":"فقرة","ar":"فقرة","fr0":"Mot avancé","fr":"Mot avancé","ma0":"ضرب","ma":"ضرب","st":"دعم التثبيت","dg":0},{"id":"R214005502","n":"رياض محمد","lv":6,"cl":"6APG-3","gr":"G3","gd":"حمزة رياض","rl":"أب","ph":"0600233908","ar0":"فقرة","ar":"فقرة","fr0":"Mot avancé","fr":"Mot avancé","ma0":"ضرب","ma":"ضرب","st":"دعم التثبيت","dg":0},{"id":"R211064205","n":"ساملوك سعد","lv":6,"cl":"6APG-3","gr":"G3","gd":"المحجوب ساملوك","rl":"أب","ph":"0628258313","ar0":"فقرة","ar":"فقرة","fr0":"Mot avancé","fr":"Mot avancé","ma0":"ضرب","ma":"ضرب","st":"دعم التثبيت","dg":0},{"id":"R214046940","n":"صديق انيسة","lv":6,"cl":"6APG-3","gr":"G3","gd":"يامنة الوسلامي","rl":"أم","ph":"0671836038","ar0":"فقرة","ar":"فقرة","fr0":"Mot avancé","fr":"Mot avancé","ma0":"ضرب","ma":"ضرب","st":"دعم التثبيت","dg":0},{"id":"R213043441","n":"عالم هاجر","lv":6,"cl":"6APG-3","gr":"G3","gd":"الحسين عالم","rl":"أب","ph":"0699240289","ar0":"فقرة","ar":"فقرة","fr0":"Mot avancé","fr":"Mot avancé","ma0":"ضرب","ma":"ضرب","st":"دعم التثبيت","dg":0},{"id":"R219055000","n":"كروم يونس","lv":6,"cl":"6APG-3","gr":"G3","gd":"العربي كروم","rl":"أب","ph":"0672206609","ar0":"فقرة","ar":"فقرة","fr0":"Mot avancé","fr":"Mot avancé","ma0":"ضرب","ma":"ضرب","st":"دعم التثبيت","dg":0},{"id":"R219054997","n":"لامين سارة","lv":6,"cl":"6APG-3","gr":"G3","gd":"محمد لامين","rl":"أب","ph":"0667551200","ar0":"فقرة","ar":"فقرة","fr0":"Mot avancé","fr":"Mot avancé","ma0":"ضرب","ma":"ضرب","st":"دعم التثبيت","dg":0},{"id":"R214046946","n":"لحيال إيمان","lv":6,"cl":"6APG-3","gr":"G3","gd":"المهدي لحيال","rl":"أب","ph":"0609397877","ar0":"فقرة","ar":"فقرة","fr0":"Mot avancé","fr":"Mot avancé","ma0":"ضرب","ma":"ضرب","st":"دعم التثبيت","dg":0},{"id":"R218002459","n":"مراك يحي","lv":6,"cl":"6APG-3","gr":"G3","gd":"محمد مراك","rl":"أب","ph":"0678059543","ar0":"فقرة","ar":"فقرة","fr0":"Mot avancé","fr":"Mot avancé","ma0":"ضرب","ma":"ضرب","st":"دعم التثبيت","dg":0},{"id":"R217043738","n":"مسني مروى","lv":6,"cl":"6APG-3","gr":"G3","gd":"محمد مسني","rl":"أب","ph":"0611495826","ar0":"فقرة","ar":"فقرة","fr0":"Mot avancé","fr":"Mot avancé","ma0":"ضرب","ma":"ضرب","st":"دعم التثبيت","dg":0},{"id":"J198007606","n":"منصور ياسين","lv":6,"cl":"6APG-3","gr":"G3","gd":"ببكر منصور","rl":"أب","ph":"0613985793","ar0":"فقرة","ar":"فقرة","fr0":"Mot avancé","fr":"Mot avancé","ma0":"ضرب","ma":"ضرب","st":"دعم التثبيت","dg":0},{"id":"R212055002","n":"ابيضار ليلى","lv":6,"cl":"6APG-4","gr":"G4","gd":"الحسين ابيضار","rl":"أب","ph":"0661665844","ar0":"فقرة","ar":"فقرة","fr0":"Mot avancé","fr":"Mot avancé","ma0":"ضرب","ma":"ضرب","st":"دعم التثبيت","dg":0},{"id":"R211016361","n":"البعشراوي خديجة","lv":6,"cl":"6APG-4","gr":"G4","gd":"الحبيب البعشراوي","rl":"أب","ph":"0604004713","ar0":"فقرة","ar":"فقرة","fr0":"Mot avancé","fr":"Mot avancé","ma0":"ضرب","ma":"ضرب","st":"دعم التثبيت","dg":0},{"id":"R212085751","n":"الخيري يوسف","lv":6,"cl":"6APG-4","gr":"G4","gd":"الحسين الخيري","rl":"أب","ph":"0661263340","ar0":"فقرة","ar":"فقرة","fr0":"Mot avancé","fr":"Mot avancé","ma0":"ضرب","ma":"ضرب","st":"دعم التثبيت","dg":0},{"id":"R218058184","n":"الراشدي صفية","lv":6,"cl":"6APG-4","gr":"G4","gd":"سميرة السولمي","rl":"أم","ph":"0662013023","ar0":"فقرة","ar":"فقرة","fr0":"Mot avancé","fr":"Mot avancé","ma0":"ضرب","ma":"ضرب","st":"دعم التثبيت","dg":0},{"id":"R208008992","n":"الزبير عبد العالي","lv":6,"cl":"6APG-4","gr":"G4","gd":"محمد الزبير","rl":"أب","ph":"0668208873","ar0":"فقرة","ar":"فقرة","fr0":"Mot avancé","fr":"Mot avancé","ma0":"ضرب","ma":"ضرب","st":"دعم التثبيت","dg":0},{"id":"R201019765","n":"الشائط اسراء","lv":6,"cl":"6APG-4","gr":"G4","gd":"نور الدين الشائط","rl":"أب","ph":"0673431756","ar0":"فقرة","ar":"فقرة","fr0":"Mot avancé","fr":"Mot avancé","ma0":"ضرب","ma":"ضرب","st":"دعم التثبيت","dg":0},{"id":"R210042600","n":"الصديق اسلام","lv":6,"cl":"6APG-4","gr":"G4","gd":"المدني الصديق","rl":"أب","ph":"0668489119","ar0":"فقرة","ar":"فقرة","fr0":"Mot avancé","fr":"Mot avancé","ma0":"ضرب","ma":"ضرب","st":"دعم التثبيت","dg":0},{"id":"R211059381","n":"العبضلاوي نزار","lv":6,"cl":"6APG-4","gr":"G4","gd":"نورالدين العبضلاوي","rl":"أب","ph":"0667919921","ar0":"فقرة","ar":"فقرة","fr0":"Mot avancé","fr":"Mot avancé","ma0":"ضرب","ma":"ضرب","st":"دعم التثبيت","dg":0},{"id":"R191051221","n":"العثماني اسراء","lv":6,"cl":"6APG-4","gr":"G4","gd":"أحمد العثماني","rl":"أب","ph":"06908989630626271488","ar0":"فقرة","ar":"فقرة","fr0":"Mot avancé","fr":"Mot avancé","ma0":"ضرب","ma":"ضرب","st":"دعم التثبيت","dg":0},{"id":"R211018225","n":"الكميلي سارة","lv":6,"cl":"6APG-4","gr":"G4","gd":"عبد العظيم الكميلي","rl":"أب","ph":"0675924943","ar0":"فقرة","ar":"فقرة","fr0":"Mot avancé","fr":"Mot avancé","ma0":"ضرب","ma":"ضرب","st":"دعم التثبيت","dg":0},{"id":"R216046950","n":"اللوحي مرية","lv":6,"cl":"6APG-4","gr":"G4","gd":"محمد اللوحي","rl":"أب","ph":"0627278292","ar0":"فقرة","ar":"فقرة","fr0":"Mot avancé","fr":"Mot avancé","ma0":"ضرب","ma":"ضرب","st":"دعم التثبيت","dg":0},{"id":"R210080306","n":"النور دعاء","lv":6,"cl":"6APG-4","gr":"G4","gd":"الحسن النور","rl":"أب","ph":"0662823760","ar0":"فقرة","ar":"فقرة","fr0":"Mot avancé","fr":"Mot avancé","ma0":"ضرب","ma":"ضرب","st":"دعم التثبيت","dg":0},{"id":"R214078619","n":"النور عمران","lv":6,"cl":"6APG-4","gr":"G4","gd":"الحسن النور","rl":"أب","ph":"0662823760","ar0":"فقرة","ar":"فقرة","fr0":"Mot avancé","fr":"Mot avancé","ma0":"ضرب","ma":"ضرب","st":"دعم التثبيت","dg":0},{"id":"R218047405","n":"انعيمي وئام","lv":6,"cl":"6APG-4","gr":"G4","gd":"سعيد انعيمي","rl":"أب","ph":"0671300570","ar0":"فقرة","ar":"فقرة","fr0":"Mot avancé","fr":"Mot avancé","ma0":"ضرب","ma":"ضرب","st":"دعم التثبيت","dg":0},{"id":"R215043542","n":"اوسكورور لمياء","lv":6,"cl":"6APG-4","gr":"G4","gd":"الهاشمي اوسكورور","rl":"أب","ph":"0661054563","ar0":"فقرة","ar":"فقرة","fr0":"Mot avancé","fr":"Mot avancé","ma0":"ضرب","ma":"ضرب","st":"دعم التثبيت","dg":0},{"id":"R214058288","n":"ايت الحور نادية","lv":6,"cl":"6APG-4","gr":"G4","gd":"ابراهيم ايت الحور","rl":"أب","ph":"9520639104","ar0":"فقرة","ar":"فقرة","fr0":"Mot avancé","fr":"Mot avancé","ma0":"ضرب","ma":"ضرب","st":"دعم التثبيت","dg":0},{"id":"R204043607","n":"باروني لؤي","lv":6,"cl":"6APG-4","gr":"G4","gd":"عبد الله باروني","rl":"أب","ph":"0610773373","ar0":"فقرة","ar":"فقرة","fr0":"Mot avancé","fr":"Mot avancé","ma0":"ضرب","ma":"ضرب","st":"دعم التثبيت","dg":0},{"id":"R212054991","n":"باعلي عمران","lv":6,"cl":"6APG-4","gr":"G4","gd":"خالد باعلي تجزئة تنمل بلوك 2 رقم 220 ايت ملول","rl":"أب","ph":"0666027620","ar0":"فقرة","ar":"فقرة","fr0":"Mot avancé","fr":"Mot avancé","ma0":"ضرب","ma":"ضرب","st":"دعم التثبيت","dg":0},{"id":"A186104969","n":"بلعبيد آدم","lv":6,"cl":"6APG-4","gr":"G4","gd":"عبد الاله بلعيد","rl":"أب","ph":"0655214114","ar0":"فقرة","ar":"فقرة","fr0":"Mot avancé","fr":"Mot avancé","ma0":"ضرب","ma":"ضرب","st":"دعم التثبيت","dg":0},{"id":"R218025581","n":"بنطاهر محسن","lv":6,"cl":"6APG-4","gr":"G4","gd":"علي بنطاهر","rl":"أب","ph":"0666531119","ar0":"فقرة","ar":"فقرة","fr0":"Mot avancé","fr":"Mot avancé","ma0":"ضرب","ma":"ضرب","st":"دعم التثبيت","dg":0},{"id":"R219014278","n":"بوست صفاء","lv":6,"cl":"6APG-4","gr":"G4","gd":"عبد الله بوست","rl":"أب","ph":"0661376845","ar0":"فقرة","ar":"فقرة","fr0":"Mot avancé","fr":"Mot avancé","ma0":"ضرب","ma":"ضرب","st":"دعم التثبيت","dg":0},{"id":"R214076274","n":"بوعدي زكرياء","lv":6,"cl":"6APG-4","gr":"G4","gd":"عمر بوعدي","rl":"أب","ph":"0661712498","ar0":"فقرة","ar":"فقرة","fr0":"Mot avancé","fr":"Mot avancé","ma0":"ضرب","ma":"ضرب","st":"دعم التثبيت","dg":0},{"id":"R219025547","n":"حمود عمران","lv":6,"cl":"6APG-4","gr":"G4","gd":"محمد حمود","rl":"أب","ph":"0662797435","ar0":"فقرة","ar":"فقرة","fr0":"Mot avancé","fr":"Mot avancé","ma0":"ضرب","ma":"ضرب","st":"دعم التثبيت","dg":0},{"id":"R212046212","n":"حيمود ندى","lv":6,"cl":"6APG-4","gr":"G4","gd":"فيصل حيمود","rl":"أب","ph":"0662016116","ar0":"فقرة","ar":"فقرة","fr0":"Mot avancé","fr":"Mot avancé","ma0":"ضرب","ma":"ضرب","st":"دعم التثبيت","dg":0},{"id":"R218046942","n":"خويلي ريان","lv":6,"cl":"6APG-4","gr":"G4","gd":"عزيز خويلي","rl":"أب","ph":"0648912672","ar0":"فقرة","ar":"فقرة","fr0":"Mot avancé","fr":"Mot avancé","ma0":"ضرب","ma":"ضرب","st":"دعم التثبيت","dg":0},{"id":"R211066817","n":"رمشون قمر","lv":6,"cl":"6APG-4","gr":"G4","gd":"احمد رمشون","rl":"أب","ph":"0667025266","ar0":"فقرة","ar":"فقرة","fr0":"Mot avancé","fr":"Mot avancé","ma0":"ضرب","ma":"ضرب","st":"دعم التثبيت","dg":0},{"id":"R213046951","n":"زعبول ياسمين","lv":6,"cl":"6APG-4","gr":"G4","gd":"ايوب زعبول","rl":"أب","ph":"0638928945","ar0":"فقرة","ar":"فقرة","fr0":"Mot avancé","fr":"Mot avancé","ma0":"ضرب","ma":"ضرب","st":"دعم التثبيت","dg":0},{"id":"F208093025","n":"شباب امينة","lv":6,"cl":"6APG-4","gr":"G4","gd":"خديجة فتوي","rl":"أم","ph":"0665221214","ar0":"فقرة","ar":"فقرة","fr0":"Mot avancé","fr":"Mot avancé","ma0":"ضرب","ma":"ضرب","st":"دعم التثبيت","dg":0},{"id":"R217059796","n":"فورست خليل","lv":6,"cl":"6APG-4","gr":"G4","gd":"عبد العزيز فورست","rl":"أب","ph":"0666016760","ar0":"فقرة","ar":"فقرة","fr0":"Mot avancé","fr":"Mot avancé","ma0":"ضرب","ma":"ضرب","st":"دعم التثبيت","dg":0},{"id":"R216041512","n":"كروم عمران","lv":6,"cl":"6APG-4","gr":"G4","gd":"محمد كروم","rl":"أب","ph":"0673120189","ar0":"فقرة","ar":"فقرة","fr0":"Mot avancé","fr":"Mot avancé","ma0":"ضرب","ma":"ضرب","st":"دعم التثبيت","dg":0},{"id":"R213019245","n":"لشكر هجر","lv":6,"cl":"6APG-4","gr":"G4","gd":"محمد LACHGAR","rl":"أب","ph":"0603630239","ar0":"فقرة","ar":"فقرة","fr0":"Mot avancé","fr":"Mot avancé","ma0":"ضرب","ma":"ضرب","st":"دعم التثبيت","dg":0},{"id":"R212058900","n":"لكرار خديجة","lv":6,"cl":"6APG-4","gr":"G4","gd":"محمد لكرار","rl":"أب","ph":"0678615610","ar0":"فقرة","ar":"فقرة","fr0":"Mot avancé","fr":"Mot avancé","ma0":"ضرب","ma":"ضرب","st":"دعم التثبيت","dg":0},{"id":"R217021883","n":"مفتاح إسلام","lv":6,"cl":"6APG-4","gr":"G4","gd":"زهير مفتاح","rl":"أب","ph":"0607984826","ar0":"فقرة","ar":"فقرة","fr0":"Mot avancé","fr":"Mot avancé","ma0":"ضرب","ma":"ضرب","st":"دعم التثبيت","dg":0},{"id":"R180067131","n":"ونان شكري","lv":6,"cl":"6APG-4","gr":"G4","gd":"عبدالمالك ونان","rl":"أب","ph":"0691091809","ar0":"فقرة","ar":"فقرة","fr0":"Mot avancé","fr":"Mot avancé","ma0":"ضرب","ma":"ضرب","st":"دعم التثبيت","dg":0},{"id":"J210012683","n":"ويدير يوسف","lv":6,"cl":"6APG-4","gr":"G4","gd":"عمر ويدير","rl":"أب","ph":"0613256600","ar0":"فقرة","ar":"فقرة","fr0":"Mot avancé","fr":"Mot avancé","ma0":"ضرب","ma":"ضرب","st":"دعم التثبيت","dg":0},{"id":"R218043969","n":"أنشيشطة آمنة","lv":6,"cl":"6APG-5","gr":"G4","gd":"سي محمد انشيشطة","rl":"أب","ph":"0661270056","ar0":"فقرة","ar":"فقرة","fr0":"Mot avancé","fr":"Mot avancé","ma0":"ضرب","ma":"ضرب","st":"دعم التثبيت","dg":0},{"id":"R219043438","n":"ابرا مريم","lv":6,"cl":"6APG-5","gr":"G4","gd":"ابراهيم ابرا","rl":"أب","ph":"0666638162","ar0":"فقرة","ar":"فقرة","fr0":"Mot avancé","fr":"Mot avancé","ma0":"ضرب","ma":"ضرب","st":"دعم التثبيت","dg":0},{"id":"R179036500","n":"ابو فصيل عبد الرحمان","lv":6,"cl":"6APG-5","gr":"G4","gd":"مصطفى ابوفصيل","rl":"أب","ph":"0661397519","ar0":"فقرة","ar":"فقرة","fr0":"Mot avancé","fr":"Mot avancé","ma0":"ضرب","ma":"ضرب","st":"دعم التثبيت","dg":0},{"id":"R207057334","n":"ادكير معاذ","lv":6,"cl":"6APG-5","gr":"G4","gd":"سعيد ادكير","rl":"أب","ph":"0767878534","ar0":"فقرة","ar":"فقرة","fr0":"Mot avancé","fr":"Mot avancé","ma0":"ضرب","ma":"ضرب","st":"دعم التثبيت","dg":0},{"id":"R214046948","n":"اشبار عبدالله","lv":6,"cl":"6APG-5","gr":"G4","gd":"بلقاسم اشبار","rl":"أب","ph":"0767288094","ar0":"فقرة","ar":"فقرة","fr0":"Mot avancé","fr":"Mot avancé","ma0":"ضرب","ma":"ضرب","st":"دعم التثبيت","dg":0},{"id":"R209065776","n":"التابوك آدم","lv":6,"cl":"6APG-5","gr":"G4","gd":"عبد الرحيم التابوك","rl":"أب","ph":"0667492775","ar0":"فقرة","ar":"فقرة","fr0":"Mot avancé","fr":"Mot avancé","ma0":"ضرب","ma":"ضرب","st":"دعم التثبيت","dg":0},{"id":"R212002456","n":"الحب بيان","lv":6,"cl":"6APG-5","gr":"G4","gd":"محمد الحب","rl":"أب","ph":"0627070005","ar0":"فقرة","ar":"فقرة","fr0":"Mot avancé","fr":"Mot avancé","ma0":"ضرب","ma":"ضرب","st":"دعم التثبيت","dg":0},{"id":"R210072664","n":"الصالحي ليلى","lv":6,"cl":"6APG-5","gr":"G4","gd":"نورة مبشور","rl":"أم","ph":"0661342328","ar0":"فقرة","ar":"فقرة","fr0":"Mot avancé","fr":"Mot avancé","ma0":"ضرب","ma":"ضرب","st":"دعم التثبيت","dg":0},{"id":"F208162315","n":"العسري هشام","lv":6,"cl":"6APG-5","gr":"G4","gd":"احمد العسري","rl":"أب","ph":"2040886806","ar0":"فقرة","ar":"فقرة","fr0":"Mot avancé","fr":"Mot avancé","ma0":"ضرب","ma":"ضرب","st":"دعم التثبيت","dg":0},{"id":"R219071657","n":"المرابط إيمان","lv":6,"cl":"6APG-5","gr":"G4","gd":"محمد المرابط","rl":"أب","ph":"0662335585","ar0":"فقرة","ar":"فقرة","fr0":"Mot avancé","fr":"Mot avancé","ma0":"ضرب","ma":"ضرب","st":"دعم التثبيت","dg":0},{"id":"D212032536","n":"المودن اية","lv":6,"cl":"6APG-5","gr":"G4","gd":"الحسن المودن","rl":"أب","ph":"0661737766","ar0":"فقرة","ar":"فقرة","fr0":"Mot avancé","fr":"Mot avancé","ma0":"ضرب","ma":"ضرب","st":"دعم التثبيت","dg":0},{"id":"R218041524","n":"اوبلا أيوب","lv":6,"cl":"6APG-5","gr":"G4","gd":"ابراهيم اوبلا","rl":"أب","ph":"0612608545","ar0":"فقرة","ar":"فقرة","fr0":"Mot avancé","fr":"Mot avancé","ma0":"ضرب","ma":"ضرب","st":"دعم التثبيت","dg":0},{"id":"R219043592","n":"اوعبدالعزيز معاد","lv":6,"cl":"6APG-5","gr":"G4","gd":"احمد اوعبدالعزيز","rl":"أب","ph":"0662425438","ar0":"فقرة","ar":"فقرة","fr0":"Mot avancé","fr":"Mot avancé","ma0":"ضرب","ma":"ضرب","st":"دعم التثبيت","dg":0},{"id":"R215042616","n":"اولهزان الحسين","lv":6,"cl":"6APG-5","gr":"G4","gd":"لحسان اولهزان","rl":"أب","ph":"0650949748","ar0":"فقرة","ar":"فقرة","fr0":"Mot avancé","fr":"Mot avancé","ma0":"ضرب","ma":"ضرب","st":"دعم التثبيت","dg":0},{"id":"H187012805","n":"ايت الحسن عصام","lv":6,"cl":"6APG-5","gr":"G4","gd":"محمد ايت الحسن","rl":"أب","ph":"0652572377","ar0":"فقرة","ar":"فقرة","fr0":"Mot avancé","fr":"Mot avancé","ma0":"ضرب","ma":"ضرب","st":"دعم التثبيت","dg":0},{"id":"K203005993","n":"ايت القاضي هبة","lv":6,"cl":"6APG-5","gr":"G4","gd":"حسن ايت القاضي","rl":"أب","ph":"0671837582","ar0":"فقرة","ar":"فقرة","fr0":"Mot avancé","fr":"Mot avancé","ma0":"ضرب","ma":"ضرب","st":"دعم التثبيت","dg":0},{"id":"R201076442","n":"ايت وكريم بوبكر","lv":6,"cl":"6APG-5","gr":"G4","gd":"عمر ايت وكريم","rl":"أب","ph":"0671939580","ar0":"فقرة","ar":"فقرة","fr0":"Mot avancé","fr":"Mot avancé","ma0":"ضرب","ma":"ضرب","st":"دعم التثبيت","dg":0},{"id":"R218075301","n":"ايت وكريم سالوني نورة","lv":6,"cl":"6APG-5","gr":"G4","gd":"احمد ايت وكريم سالوني","rl":"أب","ph":"0613114673","ar0":"فقرة","ar":"فقرة","fr0":"Mot avancé","fr":"Mot avancé","ma0":"ضرب","ma":"ضرب","st":"دعم التثبيت","dg":0},{"id":"R212043583","n":"بلقطيب خولة","lv":6,"cl":"6APG-5","gr":"G4","gd":"ابراهيم بلقطيب","rl":"أب","ph":"0662284332","ar0":"فقرة","ar":"فقرة","fr0":"Mot avancé","fr":"Mot avancé","ma0":"ضرب","ma":"ضرب","st":"دعم التثبيت","dg":0},{"id":"R213043584","n":"بلقطيب زينب","lv":6,"cl":"6APG-5","gr":"G4","gd":"أحمد بلقطيب","rl":"أب","ph":"0662029812","ar0":"فقرة","ar":"فقرة","fr0":"Mot avancé","fr":"Mot avancé","ma0":"ضرب","ma":"ضرب","st":"دعم التثبيت","dg":0},{"id":"R181026239","n":"بن المعلم محمد","lv":6,"cl":"6APG-5","gr":"G4","gd":"الطيب بن المعلم","rl":"أب","ph":"0671321437","ar0":"فقرة","ar":"فقرة","fr0":"Mot avancé","fr":"Mot avancé","ma0":"ضرب","ma":"ضرب","st":"دعم التثبيت","dg":0},{"id":"R218046952","n":"بنحسون ابتسام","lv":6,"cl":"6APG-5","gr":"G4","gd":"حسون بنحسون","rl":"أب","ph":"0662202444","ar0":"فقرة","ar":"فقرة","fr0":"Mot avancé","fr":"Mot avancé","ma0":"ضرب","ma":"ضرب","st":"دعم التثبيت","dg":0},{"id":"R205064864","n":"حمي صفاء","lv":6,"cl":"6APG-5","gr":"G4","gd":"محمد حمي","rl":"أب","ph":"0655548334","ar0":"فقرة","ar":"فقرة","fr0":"Mot avancé","fr":"Mot avancé","ma0":"ضرب","ma":"ضرب","st":"دعم التثبيت","dg":0},{"id":"R191038456","n":"زبوري علي","lv":6,"cl":"6APG-5","gr":"G4","gd":"عابد زبوري","rl":"أب","ph":"0623786928","ar0":"فقرة","ar":"فقرة","fr0":"Mot avancé","fr":"Mot avancé","ma0":"ضرب","ma":"ضرب","st":"دعم التثبيت","dg":0},{"id":"R219046941","n":"سوسي يوسف","lv":6,"cl":"6APG-5","gr":"G4","gd":"احمد سوسي","rl":"أب","ph":"0648588687","ar0":"فقرة","ar":"فقرة","fr0":"Mot avancé","fr":"Mot avancé","ma0":"ضرب","ma":"ضرب","st":"دعم التثبيت","dg":0},{"id":"R206077185","n":"عصري محمد امين","lv":6,"cl":"6APG-5","gr":"G4","gd":"عثمان عصري","rl":"أب","ph":"0651281989","ar0":"فقرة","ar":"فقرة","fr0":"Mot avancé","fr":"Mot avancé","ma0":"ضرب","ma":"ضرب","st":"دعم التثبيت","dg":0},{"id":"R207028297","n":"غنيف مروى","lv":6,"cl":"6APG-5","gr":"G4","gd":"الحسين غنيف","rl":"أب","ph":"0672086781","ar0":"فقرة","ar":"فقرة","fr0":"Mot avancé","fr":"Mot avancé","ma0":"ضرب","ma":"ضرب","st":"دعم التثبيت","dg":0},{"id":"R181045463","n":"محسن السعدية","lv":6,"cl":"6APG-5","gr":"G4","gd":"فضمة كرعوش","rl":"أم","ph":"0655451834","ar0":"فقرة","ar":"فقرة","fr0":"Mot avancé","fr":"Mot avancé","ma0":"ضرب","ma":"ضرب","st":"دعم التثبيت","dg":0},{"id":"R219004520","n":"موافق عبد الرحمان","lv":6,"cl":"6APG-5","gr":"G4","gd":"بدر موافق","rl":"أب","ph":"0662850201","ar0":"فقرة","ar":"فقرة","fr0":"Mot avancé","fr":"Mot avancé","ma0":"ضرب","ma":"ضرب","st":"دعم التثبيت","dg":0},{"id":"R219025576","n":"هندا محمد","lv":6,"cl":"6APG-5","gr":"G4","gd":"الحسن هندا","rl":"أب","ph":"0628276103","ar0":"فقرة","ar":"فقرة","fr0":"Mot avancé","fr":"Mot avancé","ma0":"ضرب","ma":"ضرب","st":"دعم التثبيت","dg":0},{"id":"R211063678","n":"وبضار انس","lv":6,"cl":"6APG-5","gr":"G4","gd":"عيسى وبضار","rl":"أب","ph":"0646217699","ar0":"فقرة","ar":"فقرة","fr0":"Mot avancé","fr":"Mot avancé","ma0":"ضرب","ma":"ضرب","st":"دعم التثبيت","dg":0},{"id":"R212042640","n":"ولماكلي ريحانة","lv":6,"cl":"6APG-5","gr":"G4","gd":"حسن ولمالكي","rl":"أب","ph":"0642109697","ar0":"فقرة","ar":"فقرة","fr0":"Mot avancé","fr":"Mot avancé","ma0":"ضرب","ma":"ضرب","st":"دعم التثبيت","dg":0}];
+
+    const AR_LEVELS = ['مبتدئ', 'حرف', 'كلمة', 'فقرة', 'أقصوصة'];
+    const FR_LEVELS = ['Débutant', 'Lettre', 'Mot simple', 'Mot avancé', 'Graph. Comp.', 'Phrase (D.P)', 'Texte'];
+    const MATH_LEVELS = ['مبتدئ', 'رقم واحد', 'رقمان', 'جمع', 'طرح', 'ضرب', 'قسمة'];
+
+    const DEFAULT_USERS = [
+      { id: 'u_sup', username: 'abderrazak', pass: 'agdal2026', name: 'عبد الرزاق سطيح', role: 'supervisor', title: 'الإطار المتدرب — المشرف على الدعم' },
+      { id: 'u_p1', username: 'prof1', pass: '1234', name: 'أستاذ الدعم — الفوج 1', role: 'teacher', title: 'أستاذ الدعم التربوي (المستعجل - 5)' },
+      { id: 'u_p2', username: 'prof2', pass: '1234', name: 'أستاذة الدعم — الفوج 2', role: 'teacher', title: 'أستاذة الدعم التربوي (التثبيت - 5)' },
+      { id: 'u_p3', username: 'prof3', pass: '1234', name: 'أستاذ الدعم — الفوج 3', role: 'teacher', title: 'أستاذ الدعم التربوي (المستوى 6 أ)' },
+      { id: 'u_p4', username: 'prof4', pass: '1234', name: 'أستاذة الدعم — الفوج 4', role: 'teacher', title: 'أستاذة الدعم التربوي (المستوى 6 ب)' }
+    ];
+
+    const DEFAULT_GROUPS = [
+      { id: 'G1', name: 'الفوج 1: الدعم المستعجل (المستوى 5)', levelScope: '5', teacherId: 'u_p1', track: 'المسار الأول — دعم مكثف' },
+      { id: 'G2', name: 'الفوج 2: دعم التثبيت والتمكن (المستوى 5)', levelScope: '5', teacherId: 'u_p2', track: 'المسار الثاني — التثبيت' },
+      { id: 'G3', name: 'الفوج 3: الدعم الممتد (السادس أ)', levelScope: '6', teacherId: 'u_p3', track: 'المسار الأول — 6APG-1/2/3' },
+      { id: 'G4', name: 'الفوج 4: الدعم الممتد (السادس ب)', levelScope: '6', teacherId: 'u_p4', track: 'المسار الأول — 6APG-4/5' }
+    ];
+
+    const STORAGE_KEY = 'agdal_daam_state_v1';
+    let syncChannel = null;
+    try { syncChannel = new BroadcastChannel('agdal_daam_sync_v1'); } catch (e) {}
+
+    let state = {
+      schoolYear: '2026/2027',
+      students: [],
+      archivedStudents: [],
+      users: [],
+      groups: [],
+      attendance: {}, // { 'YYYY-MM-DD': { studentId: 'P'|'A'|'J'|'L' } }
+      progressLog: [], // [{ date, studentId, subject, from, to, by }]
+      firebaseUrl: '',
+      lastSync: new Date().toISOString(),
+      pendingOfflineOps: 0
+    };
+
+    let currentUser = null;
+    let activeTab = 'dashboard';
+    let stuPage = 1;
+    const STU_PER_PAGE = 24;
+    let chartMastery = null;
+    let chartStatus = null;
+    let studentModalChart = null;
+
+    // ==================== STORAGE & REAL-TIME SYNC ====================
+    function todayStr() {
+      const d = new Date();
+      return d.toISOString().slice(0, 10);
+    }
+
+    function loadState() {
+      let saved = null;
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) saved = JSON.parse(raw);
+      } catch (e) {}
+      if (saved && Array.isArray(saved.students) && saved.students.length > 0) {
+        state = Object.assign(state, saved);
+      } else {
+        state.students = INITIAL_STUDENTS.map(s => Object.assign({}, s));
+        state.users = DEFAULT_USERS.map(u => Object.assign({}, u));
+        state.groups = DEFAULT_GROUPS.map(g => Object.assign({}, g));
+        state.attendance = {};
+        state.progressLog = [];
+        state.archivedStudents = [];
+        saveState(false);
+      }
+    }
+
+    function saveState(broadcast = true) {
+      state.lastSync = new Date().toISOString();
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {}
+      if (broadcast && syncChannel) {
+        try { syncChannel.postMessage({ type: 'STATE_UPDATED', ts: state.lastSync }); } catch (e) {}
+      }
+      if (broadcast && state.firebaseUrl) {
+        pushToFirebase();
+      }
+      updateSyncBadge();
+    }
+
+    async function pushToFirebase() {
+      if (!state.firebaseUrl) return;
+      if (!navigator.onLine) {
+        state.pendingOfflineOps = (state.pendingOfflineOps || 0) + 1;
+        updateSyncBadge();
+        return;
+      }
+      try {
+        const url = state.firebaseUrl.replace(/\/$/, '') + '/agdal_daam.json';
+        const res = await fetch(url, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(state)
+        });
+        if (res.ok) {
+          state.pendingOfflineOps = 0;
+          updateSyncBadge();
+        }
+      } catch (e) {
+        state.pendingOfflineOps = (state.pendingOfflineOps || 0) + 1;
+        updateSyncBadge();
+      }
+    }
+
+    async function pullFromFirebase() {
+      if (!state.firebaseUrl || !navigator.onLine) return;
+      try {
+        const url = state.firebaseUrl.replace(/\/$/, '') + '/agdal_daam.json';
+        const res = await fetch(url);
+        if (!res.ok) return;
+        const remote = await res.json();
+        if (remote && remote.lastSync && remote.lastSync > state.lastSync && Array.isArray(remote.students)) {
+          state = Object.assign(state, remote);
+          try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+          renderActiveView();
+          showToast('تمت مزامنة التحديثات السحابية تلقائياً', 'success');
+        }
+      } catch (e) {}
+    }
+
+    if (syncChannel) {
+      syncChannel.onmessage = (ev) => {
+        if (ev.data && ev.data.type === 'STATE_UPDATED') {
+          loadState();
+          if (currentUser) renderActiveView();
+          showToast('تم تحديث البيانات آنياً من نافذة أخرى', 'info');
+        }
+      };
+    }
+
+    window.addEventListener('online', () => {
+      updateSyncBadge();
+      if (state.firebaseUrl && state.pendingOfflineOps > 0) {
+        pushToFirebase();
+        showToast('عاد الاتصال بالإنترنت: تمت مزامنة التعديلات المعلقة', 'success');
+      }
+    });
+    window.addEventListener('offline', () => {
+      updateSyncBadge();
+      showToast('أنت الآن في وضع العمل المؤقت دون إنترنت — سيتم الحفظ محلياً', 'warning');
+    });
+
+    function updateSyncBadge() {
+      const dot = document.getElementById('sync-dot');
+      const lbl = document.getElementById('sync-label');
+      const det = document.getElementById('sync-detail-status');
+      const online = navigator.onLine;
+      const t = new Date(state.lastSync).toLocaleTimeString('ar-MA', { hour: '2-digit', minute: '2-digit' });
+      if (!online) {
+        if (dot) dot.className = 'w-2 h-2 rounded-full bg-amber-400';
+        if (lbl) lbl.textContent = 'وضع مؤقت (دون نت)';
+      } else if (state.firebaseUrl) {
+        if (dot) dot.className = 'w-2 h-2 rounded-full bg-emerald-400 animate-pulse';
+        if (lbl) lbl.textContent = 'مزامنة سحابية نشطة';
+      } else {
+        if (dot) dot.className = 'w-2 h-2 rounded-full bg-emerald-400';
+        if (lbl) lbl.textContent = `متزامن محلياً (${t})`;
+      }
+      if (det) {
+        det.innerHTML = state.firebaseUrl
+          ? `✅ الربط السحابي مفعل مع: <span dir="ltr" class="font-mono">${esc(state.firebaseUrl)}</span> • آخر تحديث: ${t}`
+          : `🟢 التزامن المحلي الآني نشط (BroadcastChannel + LocalStorage) • آخر حفظ: ${t} • العمل دون إنترنت مدعوم.`;
+      }
+    }
+
+    // ==================== HELPERS ====================
+    function esc(s) {
+      return String(s == null ? '' : s)
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    function showToast(msg, type = 'success') {
+      const box = document.getElementById('toast-box');
+      const colors = {
+        success: 'bg-emerald-800 text-white border-emerald-600',
+        warning: 'bg-amber-600 text-white border-amber-400',
+        error: 'bg-red-700 text-white border-red-500',
+        info: 'bg-slate-800 text-white border-slate-600'
+      };
+      const el = document.createElement('div');
+      el.className = `toast-enter px-4 py-2.5 rounded-xl shadow-lg border text-xs font-bold flex items-center gap-2 ${colors[type] || colors.info}`;
+      el.textContent = msg;
+      box.appendChild(el);
+      setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 250); }, 3200);
+    }
+
+    function openModal(title, bodyHtml, footerHtml = '') {
+      document.getElementById('modal-title').textContent = title;
+      document.getElementById('modal-body').innerHTML = bodyHtml;
+      document.getElementById('modal-footer').innerHTML = footerHtml || '<button type="button" id="m-close-default" class="px-4 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-bold">إغلاق</button>';
+      const m = document.getElementById('app-modal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+      const defBtn = document.getElementById('m-close-default');
+      if (defBtn) defBtn.addEventListener('click', closeModal);
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function closeModal() {
+      const m = document.getElementById('app-modal');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+      if (studentModalChart) { studentModalChart.destroy(); studentModalChart = null; }
+    }
+
+    function formatWaPhone(ph) {
+      const d = String(ph || '').replace(/\D/g, '');
+      if (!d) return '';
+      if (d.startsWith('212')) return d;
+      if (d.startsWith('0')) return '212' + d.slice(1);
+      return '212' + d;
+    }
+
+    function getGuardianLinks(student, customMsg) {
+      const ph = student.ph || '';
+      const waPh = formatWaPhone(ph);
+      const msg = customMsg || `السلام عليكم ولي أمر التلميذ(ة) ${student.n} (${student.cl}) بمدرسة لأكدال الرائدة. نود التواصل معكم بخصوص مواكبة الدعم التربوي الممتد.`;
+      const encMsg = encodeURIComponent(msg);
+      if (!ph) {
+        return `<span class="text-[11px] text-slate-400 font-semibold">لا يوجد رقم مسجل</span>`;
+      }
+      return `
+        <div class="inline-flex items-center gap-1">
+          <a href="tel:${esc(ph)}" class="p-1.5 rounded-lg bg-blue-50 text-blue-700 hover:bg-blue-100 border border-blue-200 transition" title="اتصال هاتفي: ${esc(ph)}">
+            <i data-lucide="phone" class="w-3.5 h-3.5"></i>
+          </a>
+          <a href="sms:${esc(ph)}?body=${encMsg}" class="p-1.5 rounded-lg bg-amber-50 text-amber-700 hover:bg-amber-100 border border-amber-200 transition" title="إرسال رسالة نصية SMS">
+            <i data-lucide="message-square" class="w-3.5 h-3.5"></i>
+          </a>
+          <a href="https://wa.me/${esc(waPh)}?text=${encMsg}" target="_blank" rel="noopener noreferrer" class="p-1.5 rounded-lg bg-green-50 text-green-700 hover:bg-green-100 border border-green-200 transition" title="إرسال رسالة واتساب">
+            <i data-lucide="message-circle" class="w-3.5 h-3.5"></i>
+          </a>
+        </div>
+      `;
+    }
+
+    function getAllowedGroups() {
+      if (!currentUser) return [];
+      if (currentUser.role === 'supervisor') return state.groups;
+      return state.groups.filter(g => g.teacherId === currentUser.id);
+    }
+
+    function getAllowedStudents() {
+      if (!currentUser) return [];
+      if (currentUser.role === 'supervisor') return state.students;
+      const gIds = new Set(getAllowedGroups().map(g => g.id));
+      return state.students.filter(s => gIds.has(s.gr));
+    }
+
+    function getStudentAbsencesCount(stuId) {
+      let c = 0;
+      for (const dt of Object.keys(state.attendance)) {
+        if (state.attendance[dt] && state.attendance[dt][stuId] === 'A') c++;
+      }
+      return c;
+    }
+
+    function computeSupportStatus(s) {
+      const arOk = s.ar === 'أقصوصة';
+      const frOk = s.fr === 'Phrase (D.P)' || s.fr === 'Texte';
+      const maOk = s.ma === 'قسمة';
+      if (arOk && frOk && maOk) return 'متحكم كلياً';
+      const arUrg = ['مبتدئ', 'حرف', 'كلمة'].includes(s.ar);
+      const frUrg = ['Débutant', 'Lettre', 'Mot simple'].includes(s.fr);
+      const maUrg = ['مبتدئ', 'رقم واحد', 'رقمان', 'جمع'].includes(s.ma);
+      if (arUrg || frUrg || maUrg) return 'دعم مستعجل';
+      return 'دعم التثبيت';
+    }
+
+    function statusBadge(st) {
+      if (st === 'متحكم كلياً') return `<span class="badge-master text-[11px] font-extrabold px-2 py-0.5 rounded-full">متحكم كلياً</span>`;
+      if (st === 'دعم مستعجل') return `<span class="badge-urgent text-[11px] font-extrabold px-2 py-0.5 rounded-full">دعم مستعجل</span>`;
+      return `<span class="badge-fix text-[11px] font-extrabold px-2 py-0.5 rounded-full">دعم التثبيت</span>`;
+    }
+
+    function getGroupName(gid) {
+      const g = state.groups.find(x => x.id === gid);
+      return g ? g.name : 'غير مصنف';
+    }
+
+    function getTeacherName(tid) {
+      const u = state.users.find(x => x.id === tid);
+      return u ? u.name : 'غير مسند';
+    }
+
+    // ==================== AUTHENTICATION ====================
+    function doLogin(username, pass) {
+      const u = state.users.find(x => x.username.toLowerCase() === username.trim().toLowerCase() && x.pass === pass.trim());
+      if (!u) {
+        const err = document.getElementById('login-error');
+        err.textContent = 'اسم المستخدم أو كلمة المرور غير صحيحة.';
+        err.classList.remove('hidden');
+        return;
+      }
+      currentUser = u;
+      document.getElementById('login-error').classList.add('hidden');
+      document.getElementById('login-screen').classList.add('hidden');
+      document.getElementById('app-shell').classList.remove('hidden');
+      document.getElementById('hdr-user-name').textContent = u.name;
+      document.getElementById('hdr-user-role').textContent = u.role === 'supervisor' ? 'مشرف الدعم التربوي (كامل الصلاحيات)' : u.title;
+      document.getElementById('nav-admin-desktop').classList.toggle('hidden', u.role !== 'supervisor');
+
+      // Populate initial date
+      const attDate = document.getElementById('att-date');
+      if (attDate && !attDate.value) attDate.value = todayStr();
+
+      updateSyncBadge();
+      switchTab('dashboard');
+      showToast(`مرحباً ${u.name}`, 'success');
+      if (state.firebaseUrl) pullFromFirebase();
+    }
+
+    function doLogout() {
+      currentUser = null;
+      document.getElementById('app-shell').classList.add('hidden');
+      document.getElementById('login-screen').classList.remove('hidden');
+      document.getElementById('login-pass').value = '';
+    }
+
+    // ==================== NAVIGATION ====================
+    function switchTab(tab) {
+      if (tab === 'admin' && (!currentUser || currentUser.role !== 'supervisor')) {
+        showToast('هذه الصفحة مخصصة للمشرف على الدعم فقط', 'warning');
+        return;
+      }
+      activeTab = tab;
+      document.querySelectorAll('.view-section').forEach(el => el.classList.add('hidden'));
+      const target = document.getElementById('view-' + tab);
+      if (target) target.classList.remove('hidden');
+
+      document.querySelectorAll('.nav-btn').forEach(b => {
+        b.classList.toggle('nav-active', b.dataset.tab === tab);
+      });
+      document.querySelectorAll('.mnav-btn').forEach(b => {
+        b.classList.toggle('mobile-nav-active', b.dataset.tab === tab);
+      });
+
+      renderActiveView();
+      if (window.lucide) lucide.createIcons();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function renderActiveView() {
+      if (!currentUser) return;
+      if (activeTab === 'dashboard') renderDashboard();
+      else if (activeTab === 'attendance') renderAttendance();
+      else if (activeTab === 'progress') renderProgress();
+      else if (activeTab === 'students') renderStudents();
+      else if (activeTab === 'admin') renderAdmin();
+      else if (activeTab === 'reports') renderReportsView();
+    }
+
+    // ==================== 1. DASHBOARD ====================
+    function renderDashboard() {
+      const list = getAllowedStudents();
+      const groups = getAllowedGroups();
+      const total = list.length || 1;
+      const urgent = list.filter(s => s.st === 'دعم مستعجل').length;
+      const master = list.filter(s => s.st === 'متحكم كلياً').length;
+      const fix = list.length - urgent - master;
+
+      const arPrePct = Math.round((list.filter(s => s.ar0 === 'أقصوصة').length / total) * 1000) / 10;
+      const arNowPct = Math.round((list.filter(s => s.ar === 'أقصوصة').length / total) * 1000) / 10;
+      const frPrePct = Math.round((list.filter(s => s.fr0 === 'Phrase (D.P)' || s.fr0 === 'Texte').length / total) * 1000) / 10;
+      const frNowPct = Math.round((list.filter(s => s.fr === 'Phrase (D.P)' || s.fr === 'Texte').length / total) * 1000) / 10;
+      const maPrePct = Math.round((list.filter(s => s.ma0 === 'قسمة').length / total) * 1000) / 10;
+      const maNowPct = Math.round((list.filter(s => s.ma === 'قسمة').length / total) * 1000) / 10;
+
+      // Today's attendance rate
+      const dt = todayStr();
+      const todayRec = state.attendance[dt] || {};
+      const markedToday = list.filter(s => todayRec[s.id]).length;
+      const absentToday = list.filter(s => todayRec[s.id] === 'A').length;
+      const attRate = markedToday ? Math.round(((markedToday - absentToday) / markedToday) * 100) : 100;
+
+      document.getElementById('dash-welcome').textContent = currentUser.role === 'supervisor'
+        ? `لوحة القيادة الشاملة — مدرسة لأكدال الرائدة (${list.length} مستفيداً)`
+        : `فضاء أستاذ الدعم: ${currentUser.name} (${list.length} مستفيداً)`;
+
+      document.getElementById('dash-scope-badge').textContent = currentUser.role === 'supervisor'
+        ? `جميع المجموعات (${groups.length})`
+        : `مجموعاتك المسندة (${groups.length})`;
+
+      document.getElementById('dash-kpis').innerHTML = `
+        <div class="glass-card rounded-2xl p-4 shadow-xs border-r-4 border-r-emerald-600">
+          <div class="text-[11px] font-bold text-slate-500">إجمالي المستفيدين</div>
+          <div class="text-2xl font-black text-slate-800 mt-1">${list.length}</div>
+          <div class="text-[11px] text-emerald-700 font-bold mt-1">الخامس: ${list.filter(s=>s.lv===5).length} • السادس: ${list.filter(s=>s.lv===6).length}</div>
+        </div>
+        <div class="glass-card rounded-2xl p-4 shadow-xs border-r-4 border-r-red-500">
+          <div class="text-[11px] font-bold text-slate-500">حالات الدعم المستعجل</div>
+          <div class="text-2xl font-black text-red-700 mt-1">${urgent}</div>
+          <div class="text-[11px] text-slate-600 font-bold mt-1">${Math.round((urgent/total)*100)}% من مجموع التلاميذ</div>
+        </div>
+        <div class="glass-card rounded-2xl p-4 shadow-xs border-r-4 border-r-teal-600">
+          <div class="text-[11px] font-bold text-slate-500">متوسط التحكم الحالي (3 مواد)</div>
+          <div class="text-2xl font-black text-teal-800 mt-1">${Math.round(((arNowPct+frNowPct+maNowPct)/3)*10)/10}%</div>
+          <div class="text-[11px] text-teal-700 font-bold mt-1">ع: ${arNowPct}% • ف: ${frNowPct}% • ر: ${maNowPct}%</div>
+        </div>
+        <div class="glass-card rounded-2xl p-4 shadow-xs border-r-4 border-r-amber-500">
+          <div class="text-[11px] font-bold text-slate-500">نسبة الحضور اليوم (${dt})</div>
+          <div class="text-2xl font-black text-slate-800 mt-1">${attRate}%</div>
+          <div class="text-[11px] text-amber-700 font-bold mt-1">${markedToday ? `غياب اليوم: ${absentToday} من ${markedToday}` : 'لم يُمسك غياب اليوم بعد'}</div>
+        </div>
+      `;
+
+      // Early Warning Box: repeated absences (>=2) + regression or severe urgent cases
+      const repeatedAbs = list.filter(s => getStudentAbsencesCount(s.id) >= 2);
+      const severeCases = list.filter(s => s.ar === 'مبتدئ' || s.ma === 'رقم واحد' || s.ma === 'مبتدئ');
+      document.getElementById('dash-alerts').innerHTML = `
+        <div class="flex items-center justify-between mb-2.5">
+          <h3 class="font-extrabold text-slate-800 text-sm flex items-center gap-2">
+            <i data-lucide="alert-triangle" class="w-4 h-4 text-red-600"></i>
+            <span>نظام الإنذار المبكر (الغياب المتكرر والتعثر الشديد)</span>
+          </h3>
+          <span class="text-[11px] font-bold text-red-700 bg-red-50 px-2.5 py-0.5 rounded-full border border-red-200">
+            ${repeatedAbs.length} غياب متكرر • ${severeCases.length} تعثر شديد
+          </span>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+          <div class="p-3 rounded-xl bg-red-50/70 border border-red-200">
+            <div class="font-extrabold text-red-900 mb-1.5">تنبيهات الغياب المتكرر (غيابان فأكثر):</div>
+            ${repeatedAbs.length === 0
+              ? '<p class="text-slate-600">لا توجد حالات غياب متكرر مسجلة حالياً.</p>'
+              : repeatedAbs.slice(0, 4).map(s => `
+                <div class="flex items-center justify-between py-1 border-b border-red-100 last:border-0">
+                  <span class="font-bold text-slate-800">${esc(s.n)} (${esc(s.cl)}) — <strong class="text-red-700">${getStudentAbsencesCount(s.id)} غيابات</strong></span>
+                  ${getGuardianLinks(s, `السلام عليكم ولي أمر ${s.n}، نلفت انتباهكم لتكرر غياب التلميذ(ة) عن حصص الدعم الممتد بمدرسة لأكدال الرائدة.`)}
+                </div>`).join('')}
+          </div>
+          <div class="p-3 rounded-xl bg-amber-50/70 border border-amber-200">
+            <div class="font-extrabold text-amber-900 mb-1.5">أولوية التدخل التربوي القصوى (مبتدئ / رقم واحد):</div>
+            ${severeCases.length === 0
+              ? '<p class="text-slate-600">لا توجد حالات تعثر شديد ضمن نطاقك.</p>'
+              : severeCases.slice(0, 4).map(s => `
+                <div class="flex items-center justify-between py-1 border-b border-amber-100 last:border-0">
+                  <span class="font-bold text-slate-800">${esc(s.n)} (${esc(s.cl)})</span>
+                  <span class="text-[11px] text-amber-800 font-bold">ع: ${esc(s.ar)} | ف: ${esc(s.fr)} | ر: ${esc(s.ma)}</span>
+                </div>`).join('')}
+          </div>
+        </div>
+      `;
+
+      // Groups Grid
+      document.getElementById('dash-groups-grid').innerHTML = groups.map(g => {
+        const gs = list.filter(s => s.gr === g.id);
+        const gUrg = gs.filter(s => s.st === 'دعم مستعجل').length;
+        const gMas = gs.filter(s => s.st === 'متحكم كلياً').length;
+        return `
+          <div class="p-4 rounded-xl border border-slate-200 bg-slate-50/60 hover:border-emerald-400 transition">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <div class="font-extrabold text-sm text-slate-800">${esc(g.name)}</div>
+                <div class="text-[11px] text-slate-500 mt-0.5">الأستاذ(ة): <strong class="text-emerald-800">${esc(getTeacherName(g.teacherId))}</strong> • ${esc(g.track)}</div>
+              </div>
+              <span class="px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-900 font-extrabold text-xs shrink-0">${gs.length} تلميذ</span>
+            </div>
+            <div class="mt-3 flex items-center gap-2 text-[11px] font-bold">
+              <span class="badge-urgent px-2 py-0.5 rounded-md">مستعجل: ${gUrg}</span>
+              <span class="badge-fix px-2 py-0.5 rounded-md">تثبيت: ${gs.length - gUrg - gMas}</span>
+              <span class="badge-master px-2 py-0.5 rounded-md">متحكم: ${gMas}</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      // Charts
+      const ctx1 = document.getElementById('chart-mastery');
+      if (chartMastery) chartMastery.destroy();
+      chartMastery = new Chart(ctx1, {
+        type: 'bar',
+        data: {
+          labels: ['اللغة العربية (أقصوصة)', 'اللغة الفرنسية (Phrase D.P)', 'الرياضيات (قسمة)'],
+          datasets: [
+            { label: 'التحكم القبلي (%)', data: [arPrePct, frPrePct, maPrePct], backgroundColor: '#94a3b8', borderRadius: 6 },
+            { label: 'التحكم الحالي (%)', data: [arNowPct, frNowPct, maNowPct], backgroundColor: '#059669', borderRadius: 6 }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { position: 'bottom', labels: { font: { family: 'Cairo', weight: 'bold' } } } },
+          scales: { y: { beginAtZero: true, max: 100, ticks: { callback: v => v + '%' } } }
+        }
+      });
+
+      const ctx2 = document.getElementById('chart-status');
+      if (chartStatus) chartStatus.destroy();
+      chartStatus = new Chart(ctx2, {
+        type: 'doughnut',
+        data: {
+          labels: ['دعم مستعجل', 'دعم التثبيت', 'متحكم كلياً'],
+          datasets: [{ data: [urgent, fix, master], backgroundColor: ['#ef4444', '#f59e0b', '#10b981'], borderWidth: 2 }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { position: 'bottom', labels: { font: { family: 'Cairo', weight: 'bold' } } } }
+        }
+      });
+    }
+
+    // ==================== 2. DAILY ATTENDANCE ====================
+    function populateGroupSelect(selId, includeAll = false) {
+      const sel = document.getElementById(selId);
+      if (!sel) return;
+      const cur = sel.value;
+      const groups = getAllowedGroups();
+      sel.innerHTML = (includeAll ? '<option value="all">جميع المجموعات المتاحة</option>' : '') +
+        groups.map(g => `<option value="${esc(g.id)}">${esc(g.name)}</option>`).join('');
+      if (cur && [...sel.options].some(o => o.value === cur)) sel.value = cur;
+    }
+
+    function renderAttendance() {
+      populateGroupSelect('att-group', false);
+      const gid = document.getElementById('att-group').value;
+      const dt = document.getElementById('att-date').value || todayStr();
+      const q = (document.getElementById('att-search').value || '').trim().toLowerCase();
+
+      const list = getAllowedStudents().filter(s => s.gr === gid && (!q || s.n.toLowerCase().includes(q) || s.id.toLowerCase().includes(q)));
+      const dayMap = state.attendance[dt] || {};
+
+      let pCnt = 0, aCnt = 0, jCnt = 0, lCnt = 0;
+      list.forEach(s => {
+        const v = dayMap[s.id];
+        if (v === 'P') pCnt++;
+        else if (v === 'A') aCnt++;
+        else if (v === 'J') jCnt++;
+        else if (v === 'L') lCnt++;
+      });
+
+      document.getElementById('att-stats-bar').innerHTML = `
+        <div class="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-center">
+          <div class="text-[11px] font-bold text-emerald-700">حاضرون</div>
+          <div class="text-lg font-black text-emerald-900">${pCnt}</div>
+        </div>
+        <div class="p-2.5 rounded-xl bg-red-50 border border-red-200 text-center">
+          <div class="text-[11px] font-bold text-red-700">غائبون</div>
+          <div class="text-lg font-black text-red-900">${aCnt}</div>
+        </div>
+        <div class="p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-center">
+          <div class="text-[11px] font-bold text-amber-700">متأخرون</div>
+          <div class="text-lg font-black text-amber-900">${lCnt}</div>
+        </div>
+        <div class="p-2.5 rounded-xl bg-blue-50 border border-blue-200 text-center">
+          <div class="text-[11px] font-bold text-blue-700">غياب مبرر</div>
+          <div class="text-lg font-black text-blue-900">${jCnt}</div>
+        </div>
+      `;
+
+      const tbody = document.getElementById('att-table-body');
+      if (list.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="5" class="p-6 text-center text-slate-400 font-bold">لا يوجد تلاميذ مطابقون للبحث في هذه المجموعة.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = list.map((s, idx) => {
+        const cur = dayMap[s.id] || '';
+        const absTotal = getStudentAbsencesCount(s.id);
+        const absBadge = absTotal >= 2
+          ? `<span class="px-2 py-0.5 rounded-full bg-red-100 text-red-700 font-extrabold text-[11px] border border-red-300">⚠️ ${absTotal} غيابات</span>`
+          : `<span class="text-slate-500 font-bold">${absTotal}</span>`;
+        const waMsg = `السلام عليكم ولي أمر التلميذ(ة) ${s.n} (${s.cl}) بمدرسة لأكدال الرائدة. نخبركم بتغيب ابنكم/ابنتكم عن حصة الدعم الممتد بتاريخ ${dt}. نرجو مواكبته لضمان تحسن مستواه الدراسي.`;
+
+        return `
+          <tr class="hover:bg-slate-50 transition">
+            <td class="p-2.5 font-bold text-slate-500">${idx + 1}</td>
+            <td class="p-2.5">
+              <div class="font-extrabold text-slate-800">${esc(s.n)}</div>
+              <div class="text-[11px] text-slate-500">${esc(s.cl)} • <span class="font-mono">${esc(s.id)}</span></div>
+            </td>
+            <td class="p-2.5 text-center">${absBadge}</td>
+            <td class="p-2.5">
+              <div class="flex items-center justify-center gap-1 flex-wrap">
+                <button type="button" data-att-id="${esc(s.id)}" data-att-val="P" class="att-mark-btn px-2.5 py-1 rounded-lg text-[11px] font-bold border transition ${cur==='P' ? 'bg-emerald-600 text-white border-emerald-700 shadow-xs' : 'bg-white text-slate-600 border-slate-200 hover:bg-emerald-50'}">حاضر</button>
+                <button type="button" data-att-id="${esc(s.id)}" data-att-val="A" class="att-mark-btn px-2.5 py-1 rounded-lg text-[11px] font-bold border transition ${cur==='A' ? 'bg-red-600 text-white border-red-700 shadow-xs' : 'bg-white text-slate-600 border-slate-200 hover:bg-red-50'}">غائب</button>
+                <button type="button" data-att-id="${esc(s.id)}" data-att-val="L" class="att-mark-btn px-2.5 py-1 rounded-lg text-[11px] font-bold border transition ${cur==='L' ? 'bg-amber-500 text-white border-amber-600 shadow-xs' : 'bg-white text-slate-600 border-slate-200 hover:bg-amber-50'}">متأخر</button>
+                <button type="button" data-att-id="${esc(s.id)}" data-att-val="J" class="att-mark-btn px-2.5 py-1 rounded-lg text-[11px] font-bold border transition ${cur==='J' ? 'bg-blue-600 text-white border-blue-700 shadow-xs' : 'bg-white text-slate-600 border-slate-200 hover:bg-blue-50'}">مبرر</button>
+              </div>
+            </td>
+            <td class="p-2.5 text-center">${getGuardianLinks(s, waMsg)}</td>
+          </tr>
+        `;
+      }).join('');
+
+      if (window.lucide) lucide.createIcons();
+    }
+
+    // ==================== 3. PROGRESS TRACKING (3 SUBJECTS) ====================
+    function renderProgress() {
+      populateGroupSelect('prog-group', true);
+      const gid = document.getElementById('prog-group').value;
+      const stFilter = document.getElementById('prog-status-filter').value;
+      const q = (document.getElementById('prog-search').value || '').trim().toLowerCase();
+
+      const list = getAllowedStudents().filter(s =>
+        (gid === 'all' || s.gr === gid) &&
+        (stFilter === 'all' || s.st === stFilter) &&
+        (!q || s.n.toLowerCase().includes(q) || s.id.toLowerCase().includes(q))
+      );
+
+      const tbody = document.getElementById('prog-table-body');
+      if (list.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" class="p-6 text-center text-slate-400 font-bold">لا توجد نتائج مطابقة.</td></tr>`;
+        return;
+      }
+
+      const makeDelta = (levels, pre, cur) => {
+        const d = levels.indexOf(cur) - levels.indexOf(pre);
+        if (d > 0) return `<span class="text-[10px] font-extrabold text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded">+${d}</span>`;
+        if (d < 0) return `<span class="text-[10px] font-extrabold text-red-700 bg-red-50 px-1.5 py-0.5 rounded">${d}</span>`;
+        return `<span class="text-[10px] font-bold text-slate-400">0</span>`;
+      };
+
+      tbody.innerHTML = list.slice(0, 80).map(s => `
+        <tr class="hover:bg-slate-50 transition">
+          <td class="p-2.5">
+            <div class="font-extrabold text-slate-800">${esc(s.n)}</div>
+            <div class="text-[10px] text-slate-500">${esc(s.cl)} • ${esc(s.id)}</div>
+          </td>
+          <td class="p-2.5">
+            <div class="flex items-center gap-1.5">
+              <select data-stu="${esc(s.id)}" data-subj="ar" class="prog-sel px-2 py-1 rounded-lg border border-slate-300 text-xs font-bold bg-white">
+                ${AR_LEVELS.map(l => `<option value="${esc(l)}" ${s.ar===l?'selected':''}>${esc(l)}</option>`).join('')}
+              </select>
+              ${makeDelta(AR_LEVELS, s.ar0, s.ar)}
+            </div>
+            <div class="text-[10px] text-slate-400 mt-0.5">القبلي: ${esc(s.ar0)}</div>
+          </td>
+          <td class="p-2.5">
+            <div class="flex items-center gap-1.5">
+              <select data-stu="${esc(s.id)}" data-subj="fr" dir="ltr" class="prog-sel px-2 py-1 rounded-lg border border-slate-300 text-xs font-bold bg-white">
+                ${FR_LEVELS.map(l => `<option value="${esc(l)}" ${s.fr===l?'selected':''}>${esc(l)}</option>`).join('')}
+              </select>
+              ${makeDelta(FR_LEVELS, s.fr0, s.fr)}
+            </div>
+            <div class="text-[10px] text-slate-400 mt-0.5">القبلي: ${esc(s.fr0)}</div>
+          </td>
+          <td class="p-2.5">
+            <div class="flex items-center gap-1.5">
+              <select data-stu="${esc(s.id)}" data-subj="ma" class="prog-sel px-2 py-1 rounded-lg border border-slate-300 text-xs font-bold bg-white">
+                ${MATH_LEVELS.map(l => `<option value="${esc(l)}" ${s.ma===l?'selected':''}>${esc(l)}</option>`).join('')}
+              </select>
+              ${makeDelta(MATH_LEVELS, s.ma0, s.ma)}
+            </div>
+            <div class="text-[10px] text-slate-400 mt-0.5">القبلي: ${esc(s.ma0)}</div>
+          </td>
+          <td class="p-2.5 text-center">${statusBadge(s.st)}</td>
+          <td class="p-2.5 text-center">
+            <button type="button" data-open-stu="${esc(s.id)}" class="stu-detail-btn px-2.5 py-1.5 rounded-lg bg-emerald-50 text-emerald-800 hover:bg-emerald-100 border border-emerald-200 text-[11px] font-bold transition">
+              بطاقة ومبيان
+            </button>
+          </td>
+        </tr>
+      `).join('');
+
+      if (list.length > 80) {
+        tbody.innerHTML += `<tr><td colspan="6" class="p-3 text-center text-xs text-slate-500 font-bold">تم عرض أول 80 تلميذاً — استخدم تصفية المجموعة أو البحث للوصول السريع لباقي التلاميذ (${list.length}).</td></tr>`;
+      }
+    }
+
+    function openStudentModal(stuId) {
+      const s = state.students.find(x => x.id === stuId);
+      if (!s) return;
+      const absCount = getStudentAbsencesCount(s.id);
+      const logs = state.progressLog.filter(l => l.studentId === s.id).slice(-6).reverse();
+
+      const body = `
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
+            <div class="text-xs font-extrabold text-emerald-900">المعلومات التربوية</div>
+            <div><strong>الاسم الكامل:</strong> ${esc(s.n)}</div>
+            <div><strong>رمز مسار:</strong> <span class="font-mono">${esc(s.id)}</span></div>
+            <div><strong>المستوى والقسم:</strong> المستوى ${s.lv} (${esc(s.cl)})</div>
+            <div><strong>مجموعة الدعم:</strong> ${esc(getGroupName(s.gr))}</div>
+            <div><strong>الوضعية الحالية:</strong> ${statusBadge(s.st)}</div>
+          </div>
+          <div class="p-3.5 rounded-xl bg-emerald-50/60 border border-emerald-200 space-y-1.5">
+            <div class="text-xs font-extrabold text-emerald-900">ولي الأمر والتواصل الفوري</div>
+            <div><strong>الولي (${esc(s.rl)}):</strong> ${esc(s.gd)}</div>
+            <div><strong>الهاتف:</strong> <span class="font-mono" dir="ltr">${esc(s.ph || 'غير متوفر')}</span></div>
+            <div><strong>مجموع الغيابات:</strong> <strong class="${absCount>=2?'text-red-700':'text-slate-800'}">${absCount} غياب</strong></div>
+            <div class="pt-1">${getGuardianLinks(s)}</div>
+          </div>
+        </div>
+        <div class="p-3.5 rounded-xl border border-slate-200">
+          <div class="text-xs font-extrabold text-slate-800 mb-2">مبيان تطور المستوى في المواد الثلاث (نسبة التمكن نحو الهدف النهائي %)</div>
+          <div class="relative h-56"><canvas id="stu-modal-chart"></canvas></div>
+        </div>
+        ${logs.length ? `
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+            <div class="text-xs font-extrabold text-slate-700 mb-1.5">آخر التحديثات المسجلة:</div>
+            <ul class="space-y-1 text-xs">
+              ${logs.map(l => `<li>• <strong>${esc(l.date)}</strong> (${esc(l.subject)}): ${esc(l.from)} ← <strong>${esc(l.to)}</strong> — <span class="text-slate-500">${esc(l.by)}</span></li>`).join('')}
+            </ul>
+          </div>` : ''}
+      `;
+      openModal(`بطاقة التلميذ: ${s.n}`, body);
+
+      const arPct0 = Math.round((AR_LEVELS.indexOf(s.ar0) / (AR_LEVELS.length - 1)) * 100);
+      const arPct1 = Math.round((AR_LEVELS.indexOf(s.ar) / (AR_LEVELS.length - 1)) * 100);
+      const frPct0 = Math.round((FR_LEVELS.indexOf(s.fr0) / (FR_LEVELS.length - 1)) * 100);
+      const frPct1 = Math.round((FR_LEVELS.indexOf(s.fr) / (FR_LEVELS.length - 1)) * 100);
+      const maPct0 = Math.round((MATH_LEVELS.indexOf(s.ma0) / (MATH_LEVELS.length - 1)) * 100);
+      const maPct1 = Math.round((MATH_LEVELS.indexOf(s.ma) / (MATH_LEVELS.length - 1)) * 100);
+
+      const c = document.getElementById('stu-modal-chart');
+      studentModalChart = new Chart(c, {
+        type: 'bar',
+        data: {
+          labels: ['العربية', 'الفرنسية', 'الرياضيات'],
+          datasets: [
+            { label: 'الرائز القبلي (%)', data: [arPct0, frPct0, maPct0], backgroundColor: '#94a3b8', borderRadius: 6 },
+            { label: 'المستوى الحالي (%)', data: [arPct1, frPct1, maPct1], backgroundColor: '#059669', borderRadius: 6 }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: { y: { beginAtZero: true, max: 100 } },
+          plugins: { legend: { position: 'bottom' } }
+        }
+      });
+    }
+
+    // ==================== 4. STUDENTS & GUARDIANS DIRECTORY ====================
+    function renderStudents() {
+      populateGroupSelect('stu-group-filter', true);
+      const q = (document.getElementById('stu-search').value || '').trim().toLowerCase();
+      const lv = document.getElementById('stu-level-filter').value;
+      const gr = document.getElementById('stu-group-filter').value;
+
+      const list = getAllowedStudents().filter(s =>
+        (lv === 'all' || String(s.lv) === lv) &&
+        (gr === 'all' || s.gr === gr) &&
+        (!q || s.n.toLowerCase().includes(q) || s.id.toLowerCase().includes(q) || (s.ph && s.ph.includes(q)) || (s.gd && s.gd.toLowerCase().includes(q)))
+      );
+
+      const totalPages = Math.max(1, Math.ceil(list.length / STU_PER_PAGE));
+      if (stuPage > totalPages) stuPage = 1;
+      const slice = list.slice((stuPage - 1) * STU_PER_PAGE, stuPage * STU_PER_PAGE);
+
+      document.getElementById('stu-count-bar').textContent = `إجمالي التلاميذ المطابقين: ${list.length} تلميذاً (صفحة ${stuPage} من ${totalPages})`;
+
+      const grid = document.getElementById('stu-cards-grid');
+      if (slice.length === 0) {
+        grid.innerHTML = `<div class="col-span-full text-center py-8 text-slate-400 font-bold text-sm">لا توجد نتائج مطابقة.</div>`;
+      } else {
+        grid.innerHTML = slice.map(s => `
+          <div class="p-4 rounded-2xl border border-slate-200 bg-white hover:border-emerald-400 shadow-2xs transition flex flex-col justify-between gap-3">
+            <div>
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <div class="font-extrabold text-sm text-slate-800">${esc(s.n)}</div>
+                  <div class="text-[11px] text-slate-500">${esc(s.cl)} • <span class="font-mono">${esc(s.id)}</span></div>
+                </div>
+                ${statusBadge(s.st)}
+              </div>
+              <div class="mt-2.5 grid grid-cols-3 gap-1 text-[10px] font-bold text-center">
+                <div class="p-1.5 rounded-lg bg-slate-50 border border-slate-100">ع: ${esc(s.ar)}</div>
+                <div class="p-1.5 rounded-lg bg-slate-50 border border-slate-100 truncate" title="${esc(s.fr)}">ف: ${esc(s.fr)}</div>
+                <div class="p-1.5 rounded-lg bg-slate-50 border border-slate-100">ر: ${esc(s.ma)}</div>
+              </div>
+              <div class="mt-2.5 text-[11px] text-slate-600">
+                <div><strong>ولي الأمر (${esc(s.rl)}):</strong> ${esc(s.gd)}</div>
+                <div class="font-mono text-emerald-800 font-bold" dir="ltr">${esc(s.ph || '—')}</div>
+              </div>
+            </div>
+            <div class="pt-2.5 border-t border-slate-100 flex items-center justify-between">
+              ${getGuardianLinks(s)}
+              <button type="button" data-open-stu="${esc(s.id)}" class="stu-detail-btn text-xs font-bold text-emerald-700 hover:underline">التفاصيل</button>
+            </div>
+          </div>
+        `).join('');
+      }
+
+      // Pagination
+      const pag = document.getElementById('stu-pagination');
+      pag.innerHTML = totalPages > 1 ? `
+        <button type="button" id="pag-prev" ${stuPage <= 1 ? 'disabled' : ''} class="px-3 py-1.5 rounded-lg border border-slate-300 text-xs font-bold disabled:opacity-40 bg-white">السابق</button>
+        <span class="text-xs font-bold text-slate-600">${stuPage} / ${totalPages}</span>
+        <button type="button" id="pag-next" ${stuPage >= totalPages ? 'disabled' : ''} class="px-3 py-1.5 rounded-lg border border-slate-300 text-xs font-bold disabled:opacity-40 bg-white">التالي</button>
+      ` : '';
+      const pPrev = document.getElementById('pag-prev');
+      const pNext = document.getElementById('pag-next');
+      if (pPrev) pPrev.addEventListener('click', () => { stuPage--; renderStudents(); });
+      if (pNext) pNext.addEventListener('click', () => { stuPage++; renderStudents(); });
+
+      if (window.lucide) lucide.createIcons();
+    }
+
+    // ==================== 5. ADMIN: GROUPS, TEACHERS & PROMOTION ====================
+    function renderAdmin() {
+      const teachers = state.users.filter(u => u.role === 'teacher');
+
+      document.getElementById('admin-groups-list').innerHTML = state.groups.map(g => {
+        const cnt = state.students.filter(s => s.gr === g.id).length;
+        return `
+          <div class="p-4 rounded-xl border border-slate-200 bg-white flex flex-col justify-between gap-3">
+            <div>
+              <div class="flex items-center justify-between gap-2">
+                <div class="font-extrabold text-sm text-slate-800">${esc(g.name)}</div>
+                <span class="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-900 font-extrabold text-xs">${cnt} تلميذ</span>
+              </div>
+              <div class="text-xs text-slate-500 mt-1">المسار: ${esc(g.track)} • المستوى: ${g.levelScope === 'mixed' ? 'مشترك (5 و 6)' : 'المستوى ' + esc(g.levelScope)}</div>
+              <div class="mt-2.5 flex items-center gap-2">
+                <label class="text-xs font-bold text-slate-600">إسناد للأستاذ(ة):</label>
+                <select data-assign-group="${esc(g.id)}" class="assign-teacher-sel flex-1 px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs font-bold bg-slate-50">
+                  ${teachers.map(t => `<option value="${esc(t.id)}" ${g.teacherId===t.id?'selected':''}>${esc(t.name)}</option>`).join('')}
+                </select>
+              </div>
+            </div>
+            <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+              <button type="button" data-manage-members="${esc(g.id)}" class="manage-members-btn px-3 py-1.5 rounded-lg bg-emerald-50 text-emerald-800 hover:bg-emerald-100 text-xs font-bold">إدارة التلاميذ</button>
+              ${state.groups.length > 1 ? `<button type="button" data-del-group="${esc(g.id)}" class="del-group-btn px-3 py-1.5 rounded-lg bg-red-50 text-red-700 hover:bg-red-100 text-xs font-bold">حذف</button>` : ''}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      document.getElementById('admin-teachers-list').innerHTML = state.users.map(u => `
+        <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50/70">
+          <div class="flex items-center justify-between">
+            <div class="font-extrabold text-xs text-slate-800">${esc(u.name)}</div>
+            <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full ${u.role==='supervisor'?'bg-amber-100 text-amber-900':'bg-emerald-100 text-emerald-900'}">${u.role==='supervisor'?'مشرف':'أستاذ دعم'}</span>
+          </div>
+          <div class="text-[11px] text-slate-500 mt-1">${esc(u.title)}</div>
+          <div class="text-[11px] text-slate-600 mt-1 font-mono">المستخدم: <strong>${esc(u.username)}</strong></div>
+        </div>
+      `).join('');
+    }
+
+    function openNewGroupModal() {
+      const teachers = state.users.filter(u => u.role === 'teacher');
+      const body = `
+        <div class="space-y-3">
+          <div>
+            <label class="block text-xs font-bold mb-1">اسم مجموعة الدعم</label>
+            <input id="ng-name" type="text" placeholder="مثال: الفوج 5: دعم القراءة المشترك (5 و 6)" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold mb-1">المستوى المستهدف</label>
+            <select id="ng-level" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold">
+              <option value="mixed">متعدد المستويات (الخامس + السادس)</option>
+              <option value="5">المستوى الخامس ابتدائي</option>
+              <option value="6">المستوى السادس ابتدائي</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold mb-1">المسار / اللبنة التربوية</label>
+            <input id="ng-track" type="text" value="المسار الأول — لبنة الجمع والطرح" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold mb-1">إسناد إلى الأستاذ(ة)</label>
+            <select id="ng-teacher" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold">
+              ${teachers.map(t => `<option value="${esc(t.id)}">${esc(t.name)}</option>`).join('')}
+            </select>
+          </div>
+        </div>
+      `;
+      const footer = `
+        <button type="button" id="ng-cancel" class="px-4 py-2 rounded-xl bg-slate-200 text-xs font-bold">إلغاء</button>
+        <button type="button" id="ng-save" class="px-4 py-2 rounded-xl bg-emerald-700 text-white text-xs font-bold">حفظ المجموعة</button>
+      `;
+      openModal('إنشاء مجموعة دعم جديدة', body, footer);
+      document.getElementById('ng-cancel').addEventListener('click', closeModal);
+      document.getElementById('ng-save').addEventListener('click', () => {
+        const name = document.getElementById('ng-name').value.trim();
+        if (!name) { showToast('يرجى إدخال اسم المجموعة', 'warning'); return; }
+        const newId = 'G' + (Date.now().toString().slice(-4));
+        state.groups.push({
+          id: newId,
+          name,
+          levelScope: document.getElementById('ng-level').value,
+          track: document.getElementById('ng-track').value.trim() || 'الدعم الممتد',
+          teacherId: document.getElementById('ng-teacher').value
+        });
+        saveState();
+        closeModal();
+        renderAdmin();
+        showToast('تم إنشاء مجموعة الدعم بنجاح', 'success');
+      });
+    }
+
+    function openNewTeacherModal() {
+      const body = `
+        <div class="space-y-3">
+          <div>
+            <label class="block text-xs font-bold mb-1">الاسم الكامل للأستاذ(ة)</label>
+            <input id="nt-name" type="text" placeholder="مثال: الأستاذ كريم المنصوري" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs" />
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-xs font-bold mb-1">اسم المستخدم</label>
+              <input id="nt-user" type="text" placeholder="prof5" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold mb-1">كلمة المرور</label>
+              <input id="nt-pass" type="text" value="1234" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs" />
+            </div>
+          </div>
+        </div>
+      `;
+      const footer = `
+        <button type="button" id="nt-cancel" class="px-4 py-2 rounded-xl bg-slate-200 text-xs font-bold">إلغاء</button>
+        <button type="button" id="nt-save" class="px-4 py-2 rounded-xl bg-emerald-700 text-white text-xs font-bold">إضافة الحساب</button>
+      `;
+      openModal('إضافة حساب أستاذ دعم جديد', body, footer);
+      document.getElementById('nt-cancel').addEventListener('click', closeModal);
+      document.getElementById('nt-save').addEventListener('click', () => {
+        const name = document.getElementById('nt-name').value.trim();
+        const username = document.getElementById('nt-user').value.trim();
+        const pass = document.getElementById('nt-pass').value.trim();
+        if (!name || !username || !pass) { showToast('يرجى ملء جميع الحقول', 'warning'); return; }
+        if (state.users.some(u => u.username.toLowerCase() === username.toLowerCase())) {
+          showToast('اسم المستخدم موجود مسبقاً', 'error'); return;
+        }
+        state.users.push({ id: 'u_' + Date.now(), username, pass, name, role: 'teacher', title: 'أستاذ(ة) الدعم التربوي' });
+        saveState();
+        closeModal();
+        renderAdmin();
+        showToast('تمت إضافة حساب الأستاذ بنجاح', 'success');
+      });
+    }
+
+    function openManageMembersModal(gid) {
+      const grp = state.groups.find(g => g.id === gid);
+      if (!grp) return;
+      const renderList = (filterText = '') => {
+        const q = filterText.trim().toLowerCase();
+        const filtered = state.students.filter(s => !q || s.n.toLowerCase().includes(q) || s.cl.toLowerCase().includes(q) || s.id.toLowerCase().includes(q)).slice(0, 60);
+        document.getElementById('mm-list').innerHTML = filtered.map(s => `
+          <label class="flex items-center justify-between p-2 rounded-lg border border-slate-200 hover:bg-slate-50 cursor-pointer">
+            <div>
+              <span class="font-bold text-slate-800">${esc(s.n)}</span>
+              <span class="text-[11px] text-slate-500 mr-1">(${esc(s.cl)} • الحالي: ${esc(getGroupName(s.gr))})</span>
+            </div>
+            <input type="checkbox" class="mm-chk w-4 h-4 accent-emerald-700" data-sid="${esc(s.id)}" ${s.gr===gid?'checked':''} />
+          </label>
+        `).join('');
+      };
+      const body = `
+        <p class="text-xs text-slate-600">حدد التلاميذ المنتمين إلى <strong>${esc(grp.name)}</strong> (يمكن دمج تلاميذ من المستويين 5 و 6):</p>
+        <input id="mm-search" type="search" placeholder="ابحث بالاسم أو القسم (5APG / 6APG)..." class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs" />
+        <div id="mm-list" class="space-y-1.5 max-h-72 overflow-y-auto"></div>
+      `;
+      openModal(`توزيع التلاميذ — ${grp.name}`, body);
+      renderList('');
+      document.getElementById('mm-search').addEventListener('input', e => renderList(e.target.value));
+      document.getElementById('mm-list').addEventListener('change', e => {
+        if (!e.target.classList.contains('mm-chk')) return;
+        const sid = e.target.dataset.sid;
+        const st = state.students.find(x => x.id === sid);
+        if (!st) return;
+        if (e.target.checked) st.gr = gid;
+        else {
+          const fallback = state.groups.find(g => g.id !== gid);
+          if (fallback) st.gr = fallback.id;
+        }
+        saveState();
+        renderAdmin();
+      });
+    }
+
+    function openPromotionModal() {
+      const lv5 = state.students.filter(s => s.lv === 5).length;
+      const lv6 = state.students.filter(s => s.lv === 6).length;
+      const body = `
+        <div class="p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-xs space-y-2">
+          <div class="font-extrabold text-amber-950">معاينة الترقية السنوية للموسم المقبل:</div>
+          <ul class="space-y-1 text-slate-700">
+            <li>• ترقية <strong>${lv5} تلميذاً</strong> من المستوى الخامس إلى <strong>المستوى السادس ابتدائي</strong> (تحويل الأقسام من 5APG إلى 6APG).</li>
+            <li>• تخريج وأرشفة <strong>${lv6} تلميذاً</strong> من المستوى السادس الناجحين نحو <strong>السلك الإعدادي</strong>.</li>
+            <li>• تحديث الموسم الدراسي تلقائياً مع إمكانية استعادة نسخة احتياطية في أي وقت.</li>
+          </ul>
+        </div>
+        <div>
+          <label class="block text-xs font-bold mb-1">الموسم الدراسي الجديد</label>
+          <input id="promo-year" type="text" value="2027/2028" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold" />
+        </div>
+      `;
+      const footer = `
+        <button type="button" id="pr-cancel" class="px-4 py-2 rounded-xl bg-slate-200 text-xs font-bold">إلغاء</button>
+        <button type="button" id="pr-confirm" class="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold">تأكيد وتنفيذ الترقية السنوية</button>
+      `;
+      openModal('الترقية السنوية وتغيير مستويات التلاميذ', body, footer);
+      document.getElementById('pr-cancel').addEventListener('click', closeModal);
+      document.getElementById('pr-confirm').addEventListener('click', () => {
+        const newYear = document.getElementById('promo-year').value.trim() || '2027/2028';
+        const graduates = state.students.filter(s => s.lv === 6);
+        state.archivedStudents = state.archivedStudents.concat(graduates.map(g => Object.assign({}, g, { graduatedYear: state.schoolYear })));
+        state.students = state.students.filter(s => s.lv === 5).map(s => Object.assign({}, s, {
+          lv: 6,
+          cl: s.cl.replace('5APG', '6APG'),
+          gr: 'G3'
+        }));
+        state.schoolYear = newYear;
+        saveState();
+        closeModal();
+        renderAdmin();
+        showToast(`تمت الترقية السنوية بنجاح إلى الموسم ${newYear}`, 'success');
+      });
+    }
+
+    // ==================== 6. REPORTS, BACKUP & SYNC ====================
+    function renderReportsView() {
+      document.getElementById('firebase-url-input').value = state.firebaseUrl || '';
+      updateSyncBadge();
+    }
+
+    function buildAndPrintOfficialReport() {
+      const list = getAllowedStudents();
+      const total = list.length || 1;
+      const arPct = Math.round((list.filter(s => s.ar === 'أقصوصة').length / total) * 1000) / 10;
+      const frPct = Math.round((list.filter(s => s.fr === 'Phrase (D.P)' || s.fr === 'Texte').length / total) * 1000) / 10;
+      const maPct = Math.round((list.filter(s => s.ma === 'قسمة').length / total) * 1000) / 10;
+      const urgent = list.filter(s => s.st === 'دعم مستعجل').length;
+      const today = new Date().toLocaleDateString('ar-MA');
+
+      document.getElementById('print-report-area').innerHTML = `
+        <div style="text-align:center; border-bottom: 2px solid #065f46; padding-bottom: 12px; margin-bottom: 16px;">
+          <div style="font-size:12px; font-weight:bold;">المملكة المغربية</div>
+          <div style="font-size:15px; font-weight:900; color:#065f46;">وزارة التربية الوطنية والتعليم الأولي والتكوين المهني والتأهيل</div>
+          <div style="font-size:11px; color:#334155;">الأكاديمية الجهوية للتربية والتكوين سوس - ماسة • المديرية الإقليمية عمالة إنزكان أيت ملول • مدرسة لأكدال الرائدة</div>
+          <h1 style="font-size:17px; font-weight:900; margin-top:10px;">تقرير تتبع الدعم التربوي الممتد (المستويين الخامس والسادس ابتدائي)</h1>
+          <div style="font-size:11px; margin-top:4px;">الموسم الدراسي: ${esc(state.schoolYear)} • تاريخ الإصدار: ${esc(today)} • الإشراف التربوي: الإطار المتدرب عبد الرزاق سطيح</div>
+        </div>
+        <div style="display:grid; grid-template-columns: repeat(4, 1fr); gap:8px; margin-bottom:14px; text-align:center;">
+          <div style="border:1px solid #cbd5e1; padding:8px; border-radius:6px;"><div style="font-size:10px;">المستفيدون</div><div style="font-size:16px; font-weight:900;">${list.length}</div></div>
+          <div style="border:1px solid #cbd5e1; padding:8px; border-radius:6px;"><div style="font-size:10px;">تحكم العربية</div><div style="font-size:16px; font-weight:900;">${arPct}%</div></div>
+          <div style="border:1px solid #cbd5e1; padding:8px; border-radius:6px;"><div style="font-size:10px;">تحكم الفرنسية</div><div style="font-size:16px; font-weight:900;">${frPct}%</div></div>
+          <div style="border:1px solid #cbd5e1; padding:8px; border-radius:6px;"><div style="font-size:10px;">تحكم الرياضيات</div><div style="font-size:16px; font-weight:900;">${maPct}%</div></div>
+        </div>
+        <p style="font-size:11px; margin-bottom:10px;">عدد التلاميذ في وضعية <strong>دعم مستعجل</strong>: ${urgent} تلميذاً. تم إعداد هذا التقرير آلياً من منصة تتبع الدعم الممتد بمدرسة لأكدال الرائدة.</p>
+        <table>
+          <thead>
+            <tr>
+              <th>ر.ت</th><th>رمز مسار</th><th>الاسم الكامل</th><th>القسم</th><th>المجموعة</th><th>العربية</th><th>الفرنسية</th><th>الرياضيات</th><th>الغيابات</th><th>الوضعية</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${list.map((s, i) => `
+              <tr>
+                <td>${i+1}</td><td>${esc(s.id)}</td><td>${esc(s.n)}</td><td>${esc(s.cl)}</td><td>${esc(getGroupName(s.gr))}</td>
+                <td>${esc(s.ar)}</td><td>${esc(s.fr)}</td><td>${esc(s.ma)}</td><td>${getStudentAbsencesCount(s.id)}</td><td>${esc(s.st)}</td>
+              </tr>`).join('')}
+          </tbody>
+        </table>
+        <div style="display:flex; justify-content:space-between; margin-top:28px; font-size:12px; font-weight:bold;">
+          <div>إشراف الإطار المتدرب: عبد الرزاق سطيح</div>
+          <div>توقيع وخاتم مدير المؤسسة</div>
+        </div>
+      `;
+      window.print();
+    }
+
+    function exportExcelCsv() {
+      const list = getAllowedStudents();
+      const headers = ['رمز مسار', 'الاسم الكامل', 'المستوى', 'القسم الأصلي', 'مجموعة الدعم', 'العربية (قبلي)', 'العربية (حالي)', 'الفرنسية (قبلي)', 'الفرنسية (حالي)', 'الرياضيات (قبلي)', 'الرياضيات (حالي)', 'وضعية الدعم', 'مجموع الغيابات', 'ولي الأمر', 'هاتف الولي'];
+      const rows = list.map(s => [
+        s.id, s.n, s.lv, s.cl, getGroupName(s.gr), s.ar0, s.ar, s.fr0, s.fr, s.ma0, s.ma, s.st, getStudentAbsencesCount(s.id), s.gd, s.ph
+      ].map(v => `"${String(v == null ? '' : v).replace(/"/g, '""')}"`).join(','));
+      const csv = '\uFEFF' + headers.join(',') + '\n' + rows.join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `تقرير_الدعم_الممتد_مدرسة_لاكدال_${todayStr()}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('تم تصدير ملف Excel (CSV) بنجاح', 'success');
+    }
+
+    function shareSummaryWhatsApp() {
+      const list = getAllowedStudents();
+      const total = list.length || 1;
+      const arPct = Math.round((list.filter(s => s.ar === 'أقصوصة').length / total) * 1000) / 10;
+      const frPct = Math.round((list.filter(s => s.fr === 'Phrase (D.P)' || s.fr === 'Texte').length / total) * 1000) / 10;
+      const maPct = Math.round((list.filter(s => s.ma === 'قسمة').length / total) * 1000) / 10;
+      const urgent = list.filter(s => s.st === 'دعم مستعجل').length;
+      const text = `🏫 *وزارة التربية الوطنية والتعليم الأولي والتكوين المهني والتأهيل*\n*مدرسة لأكدال الرائدة — حصيلة الدعم الممتد (${state.schoolYear})*\n👨‍🏫 الإشراف التربوي: الإطار المتدرب عبد الرزاق سطيح\n\n📊 *إجمالي المستفيدين:* ${list.length} تلميذاً\n✅ *التحكم في العربية:* ${arPct}%\n✅ *التحكم في الفرنسية:* ${frPct}%\n✅ *التحكم في الرياضيات:* ${maPct}%\n⚠️ *حالات الدعم المستعجل:* ${urgent} تلميذاً\n📅 بتاريخ: ${todayStr()}`;
+      window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank', 'noopener,noreferrer');
+    }
+
+    function exportBackupJson() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `نسخة_احتياطية_دعم_لاكدال_${todayStr()}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('تم تنزيل النسخة الاحتياطية بنجاح', 'success');
+    }
+
+    // ==================== EVENT LISTENERS ====================
+    function initEvents() {
+      // Login
+      document.getElementById('login-form').addEventListener('submit', e => {
+        e.preventDefault();
+        doLogin(document.getElementById('login-user').value, document.getElementById('login-pass').value);
+      });
+      document.querySelectorAll('.quick-login-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.getElementById('login-user').value = btn.dataset.quickU;
+          document.getElementById('login-pass').value = btn.dataset.quickP;
+          doLogin(btn.dataset.quickU, btn.dataset.quickP);
+        });
+      });
+      document.getElementById('logout-btn').addEventListener('click', doLogout);
+
+      // Modal close
+      document.getElementById('modal-close-btn').addEventListener('click', closeModal);
+      document.getElementById('app-modal').addEventListener('click', e => {
+        if (e.target.id === 'app-modal') closeModal();
+      });
+
+      // Nav tabs
+      document.querySelectorAll('.nav-btn, .mnav-btn').forEach(btn => {
+        btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+      });
+      document.getElementById('sync-status-btn').addEventListener('click', () => switchTab('reports'));
+      document.getElementById('quick-go-att').addEventListener('click', () => switchTab('attendance'));
+      document.getElementById('quick-share-wa').addEventListener('click', shareSummaryWhatsApp);
+
+      // Attendance events
+      document.getElementById('att-group').addEventListener('change', renderAttendance);
+      document.getElementById('att-date').addEventListener('change', renderAttendance);
+      document.getElementById('att-search').addEventListener('input', renderAttendance);
+      document.getElementById('att-all-present').addEventListener('click', () => {
+        const gid = document.getElementById('att-group').value;
+        const dt = document.getElementById('att-date').value || todayStr();
+        if (!state.attendance[dt]) state.attendance[dt] = {};
+        getAllowedStudents().filter(s => s.gr === gid).forEach(s => { state.attendance[dt][s.id] = 'P'; });
+        saveState();
+        renderAttendance();
+        showToast('تم تسجيل حضور جميع تلاميذ المجموعة', 'success');
+      });
+      document.getElementById('att-table-body').addEventListener('click', e => {
+        const btn = e.target.closest('.att-mark-btn');
+        if (!btn) return;
+        const sid = btn.dataset.attId;
+        const val = btn.dataset.attVal;
+        const dt = document.getElementById('att-date').value || todayStr();
+        if (!state.attendance[dt]) state.attendance[dt] = {};
+        state.attendance[dt][sid] = val;
+        saveState();
+        renderAttendance();
+      });
+
+      // Progress events
+      document.getElementById('prog-group').addEventListener('change', renderProgress);
+      document.getElementById('prog-status-filter').addEventListener('change', renderProgress);
+      document.getElementById('prog-search').addEventListener('input', renderProgress);
+      document.getElementById('prog-table-body').addEventListener('change', e => {
+        if (!e.target.classList.contains('prog-sel')) return;
+        const sid = e.target.dataset.stu;
+        const subj = e.target.dataset.subj;
+        const st = state.students.find(x => x.id === sid);
+        if (!st) return;
+        const oldVal = st[subj];
+        const newVal = e.target.value;
+        st[subj] = newVal;
+        st.st = computeSupportStatus(st);
+        const subjMap = { ar: 'العربية', fr: 'الفرنسية', ma: 'الرياضيات' };
+        state.progressLog.push({ date: todayStr(), studentId: sid, subject: subjMap[subj], from: oldVal, to: newVal, by: currentUser.name });
+        saveState();
+        renderProgress();
+        showToast(`تم تحديث مستوى ${st.n} في ${subjMap[subj]}`, 'success');
+      });
+      document.getElementById('prog-table-body').addEventListener('click', e => {
+        const btn = e.target.closest('.stu-detail-btn');
+        if (btn) openStudentModal(btn.dataset.openStu);
+      });
+
+      // Students directory events
+      document.getElementById('stu-search').addEventListener('input', () => { stuPage = 1; renderStudents(); });
+      document.getElementById('stu-level-filter').addEventListener('change', () => { stuPage = 1; renderStudents(); });
+      document.getElementById('stu-group-filter').addEventListener('change', () => { stuPage = 1; renderStudents(); });
+      document.getElementById('stu-cards-grid').addEventListener('click', e => {
+        const btn = e.target.closest('.stu-detail-btn');
+        if (btn) openStudentModal(btn.dataset.openStu);
+      });
+
+      // Admin events
+      document.getElementById('btn-new-group').addEventListener('click', openNewGroupModal);
+      document.getElementById('btn-new-teacher').addEventListener('click', openNewTeacherModal);
+      document.getElementById('btn-open-promotion').addEventListener('click', openPromotionModal);
+      document.getElementById('admin-groups-list').addEventListener('change', e => {
+        if (!e.target.classList.contains('assign-teacher-sel')) return;
+        const gid = e.target.dataset.assignGroup;
+        const g = state.groups.find(x => x.id === gid);
+        if (g) {
+          g.teacherId = e.target.value;
+          saveState();
+          showToast(`تم إسناد ${g.name} إلى ${getTeacherName(g.teacherId)}`, 'success');
+        }
+      });
+      document.getElementById('admin-groups-list').addEventListener('click', e => {
+        const mm = e.target.closest('.manage-members-btn');
+        if (mm) { openManageMembersModal(mm.dataset.manageMembers); return; }
+        const del = e.target.closest('.del-group-btn');
+        if (del) {
+          const gid = del.dataset.delGroup;
+          const fallback = state.groups.find(g => g.id !== gid);
+          state.students.forEach(s => { if (s.gr === gid && fallback) s.gr = fallback.id; });
+          state.groups = state.groups.filter(g => g.id !== gid);
+          saveState();
+          renderAdmin();
+          showToast('تم حذف المجموعة ونقل تلاميذها بأمان', 'info');
+        }
+      });
+
+      // Reports, Backup, Restore & Sync
+      document.getElementById('btn-print-pdf').addEventListener('click', buildAndPrintOfficialReport);
+      document.getElementById('btn-export-excel').addEventListener('click', exportExcelCsv);
+      document.getElementById('btn-share-report-wa').addEventListener('click', shareSummaryWhatsApp);
+      document.getElementById('btn-backup-json').addEventListener('click', exportBackupJson);
+      document.getElementById('input-restore-json').addEventListener('change', e => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = ev => {
+          try {
+            const parsed = JSON.parse(ev.target.result);
+            if (!Array.isArray(parsed.students) || !Array.isArray(parsed.groups)) throw new Error('invalid');
+            state = Object.assign(state, parsed);
+            saveState();
+            renderActiveView();
+            showToast('تمت استعادة النسخة الاحتياطية بنجاح', 'success');
+          } catch (err) {
+            showToast('ملف النسخة الاحتياطية غير صالح', 'error');
+          }
+        };
+        reader.readAsText(file);
+        e.target.value = '';
+      });
+      document.getElementById('btn-reset-demo').addEventListener('click', () => {
+        openModal('تأكيد استعادة البيانات الأصلية', '<p class="text-xs">هل تريد إعادة تحميل البيانات الأصلية الـ324 المستخرجة من ملفات مدرسة لأكدال؟ سيتم مسح التعديلات التجريبية الحالية.</p>', `
+          <button type="button" id="rst-no" class="px-4 py-2 rounded-xl bg-slate-200 text-xs font-bold">إلغاء</button>
+          <button type="button" id="rst-yes" class="px-4 py-2 rounded-xl bg-red-600 text-white text-xs font-bold">تأكيد الاستعادة</button>
+        `);
+        document.getElementById('rst-no').addEventListener('click', closeModal);
+        document.getElementById('rst-yes').addEventListener('click', () => {
+          try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
+          loadState();
+          closeModal();
+          renderActiveView();
+          showToast('تمت استعادة البيانات الأصلية بنجاح', 'success');
+        });
+      });
+      document.getElementById('btn-save-sync').addEventListener('click', () => {
+        const url = document.getElementById('firebase-url-input').value.trim();
+        state.firebaseUrl = url;
+        saveState();
+        if (url) {
+          pushToFirebase();
+          showToast('تم حفظ رابط التزامن السحابي وجاري المزامنة', 'success');
+        } else {
+          showToast('تم التبديل إلى التزامن المحلي الآني', 'info');
+        }
+      });
+    }
+
+    // ==================== BOOTSTRAP ====================
+    window.addEventListener('DOMContentLoaded', () => {
+      loadState();
+      initEvents();
+      if (window.lucide) lucide.createIcons();
+    });
+  </script>
+</body>
+</html>
