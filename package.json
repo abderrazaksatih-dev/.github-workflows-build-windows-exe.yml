@@ -1,0 +1,19 @@
+{
+  "name": "agdal-daam-windows",
+  "version": "1.0.0",
+  "description": "تطبيق تتبع الدعم التربوي الممتد — مدرسة لأكدال الرائدة",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win nsis"
+  },
+  "build": {
+    "appId": "ma.men.agdal.daam",
+    "productName": "Agdal Daam",
+    "win": { "target": "nsis" }
+  },
+  "devDependencies": {
+    "electron": "^31.0.0",
+    "electron-builder": "^24.13.3"
+  }
+}
