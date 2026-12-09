@@ -20,3 +20,25 @@
     "electron-builder": "^24.13.3"
   }
 }
+{
+  "name": "agdal-daam-windows",
+  "version": "1.0.0",
+  "description": "Agdal Daam Extended Support Tracking App",
+  "author": "Ecole Agdal",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win portable nsis --publish never"
+  },
+  "build": {
+    "appId": "ma.men.agdal.daam",
+    "productName": "Agdal Daam",
+    "win": {
+      "signAndEditExecutable": false
+    }
+  },
+  "devDependencies": {
+    "electron": "^31.0.0",
+    "electron-builder": "^24.13.3"
+  }
+}
