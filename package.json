@@ -6,7 +6,7 @@
   "scripts": {
   "start": "electron .",
   "build": "electron-builder --win",
-  "dist": "electron-builder --win--publish neve"
+  "dist": "electron-builder --win --publish neve"
 },
   "build": {
     "appId": "ma.men.agdal.daam",
