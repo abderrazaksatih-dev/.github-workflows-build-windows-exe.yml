@@ -4,9 +4,10 @@
   "description": "منصة تتبع الدعم الممتد — مدرسة أكدال الرائدة",
   "main": "main.js",
   "scripts": {
-    "start": "electron .",
-    "build": "electron-builder --win"
-  },
+  "start": "electron .",
+  "build": "electron-builder --win",
+  "dist": "electron-builder --win"
+},
   "build": {
     "appId": "ma.men.agdal.daam",
     "productName": "Agdal Daam",
