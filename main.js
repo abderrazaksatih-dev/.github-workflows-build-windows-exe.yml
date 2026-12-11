@@ -5,12 +5,18 @@ function createWindow() {
   const win = new BrowserWindow({
     width: 1280,
     height: 820,
-    title: 'دعم لأكدال — مدرسة لأكدال الرائدة',
+    title: 'دعم أكدال — منصة تتبع الدعم الممتد',
     autoHideMenuBar: true,
-    webPreferences: { nodeIntegration: false, contextIsolation: true }
+    webPreferences: {
+      nodeIntegration: false,
+      contextIsolation: true
+    }
   });
-  win.loadFile('index.html');
+  win.loadFile(path.join(__dirname, 'index.html'));
 }
 
 app.whenReady().then(createWindow);
-app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit(); });
+
+app.on('window-all-closed', () => {
+  if (process.platform !== 'darwin') app.quit();
+});

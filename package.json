@@ -1,18 +1,25 @@
 {
-  "name": "agdal-daam-windows",
-  "version": "1.0.0",
-  "description": "Agdal Daam Extended Support Tracking App",
-  "author": "Ecole Agdal",
+  "name": "agdal-daam",
+  "version": "1.0.1",
+  "description": "منصة تتبع الدعم الممتد — مدرسة أكدال الرائدة",
   "main": "main.js",
   "scripts": {
     "start": "electron .",
-    "dist": "electron-builder --win portable nsis --publish never"
+    "build": "electron-builder --win"
   },
   "build": {
     "appId": "ma.men.agdal.daam",
     "productName": "Agdal Daam",
     "win": {
+      "target": [
+        "nsis",
+        "portable"
+      ],
       "signAndEditExecutable": false
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true
     }
   },
   "devDependencies": {
